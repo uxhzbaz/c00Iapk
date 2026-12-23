@@ -115,6 +115,11 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), IOnBottomClickContaine
 
     }
 
+    fun openSettings() {
+        navView.selectedItemId = R.id.navigation_setting
+        binding.viewPager.setCurrentItem(2, true)
+    }
+
     private fun initObserve() {
         viewModel.setBadge.observe(this) { event ->
             event.getContentIfNotHandledOrReturnNull()?.let {
