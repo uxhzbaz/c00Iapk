@@ -230,11 +230,65 @@ class FeedViewModel @AssistedInject constructor(
     fun fetchReplyDetail(rid: String, done: (String) -> Unit) {
     viewModelScope.launch(Dispatchers.IO) {
         networkRepo.getReplyDetail(rid).collect { r ->
-            val s = r.getOrNull()?.let {
-                val o = org.json.JSONObject(it).optJSONObject("data")
-                "设备：${o?.optString("device_title").orEmpty().ifEmpty { o?.optString("device_name").orEmpty() }}\n" +
-                    "属地：${o?.optString("ipLocation").orEmpty().ifEmpty { o?.optString("ip_location").orEmpty() }}"
-            } ?: "加载失败"
+            val s = r.getOrNull()?.let { raw ->
+                val root = org.json.JSONObject(raw)
+                val o = root.optJSONObject("data")
+                if (o == null) {
+                    root.optString("message").ifEmpty { "评论详情数据为空" }
+                } else {
+                    val ua = o.optString("useragent").ifEmpty { o.optString("userAgent") }
+                    val androidVersion = ua.substringAfter("Android ", "").substringBefore(";").trim()
+                    val uaBuild = ua.substringAfter(" Build/", "").substringBefore(")").substringBefore(" ").trim()
+                    val fallbackModel = ua.substringBefore(" Build/").trim().substringAfterLast("; ").trim()
+                    val meta = ua.substringAfter("(#Build; ", "").substringBefore(")")
+                        .split(";").map { it.trim() }
+                    val manufacturer = meta.getOrNull(0).orEmpty()
+                    val model = meta.getOrNull(1).orEmpty().ifEmpty { fallbackModel }
+                    val uaTitle = listOf(manufacturer, model).filter { it.isNotEmpty() }.joinToString(" ")
+                    val romFamily = meta.getOrNull(3).orEmpty().substringBefore("_")
+                    val romVersion = meta.getOrNull(4).orEmpty()
+                    val romLabel =
+                        listOf(romFamily, romVersion).filter { it.isNotEmpty() }.joinToString(" ")
+                    val uaRom = listOf(
+                        if (androidVersion.isEmpty()) "" else "Android $androidVersion",
+                        if (romLabel.isNotEmpty() && romLabel != androidVersion) romLabel else ""
+                    ).filter { it.isNotEmpty() }.joinToString(" · ")
+                    val device = o.optString("device_title")
+                        .ifEmpty { o.optString("deviceTitle") }
+                        .ifEmpty { o.optString("device_name") }
+                        .ifEmpty { uaTitle }
+                    val build = o.optString("device_build").ifEmpty { o.optString("deviceBuild") }
+                        .ifEmpty { uaBuild }
+                    val rom = o.optString("device_rom").ifEmpty { o.optString("deviceRom") }
+                        .ifEmpty { uaRom }
+                    val ip = o.optString("ipLocation").ifEmpty { o.optString("ip_location") }
+                    val user = o.optJSONObject("userInfo")
+                    val time = o.optLong("dateline").takeIf { it > 0L }
+                        ?.let { com.example.c001apk.util.DateUtils.fromToday(it) }.orEmpty()
+                    val content = o.optString("message").ifEmpty { o.optString("message_raw_output") }
+                    buildString {
+                        if (content.isNotEmpty()) {
+                            append(
+                                android.text.Html.fromHtml(
+                                    content, android.text.Html.FROM_HTML_MODE_LEGACY
+                                ).toString().trim()
+                            )
+                            append("\n\n")
+                        }
+                        append("设备：").append(device.ifEmpty { "未知" })
+                        if (build.isNotEmpty()) append(" (Build/").append(build).append(")")
+                        append("\n系统：").append(rom.ifEmpty { "未知" })
+                        append("\n属地：").append(ip.ifEmpty { "未知" })
+                        if (user != null) {
+                            append("\n等级：Lv.").append(user.optString("level").ifEmpty { "?" })
+                            val verify = user.optString("verify_title")
+                            if (verify.isNotEmpty()) append("  ").append(verify)
+                        }
+                        if (time.isNotEmpty()) append("\n时间：").append(time)
+                        if (o.optInt("isFeedAuthor") == 1) append("\n身份：楼主")
+                    }
+                }
+            } ?: "加载失败：${r.exceptionOrNull()?.message.orEmpty()}"
             withContext(Dispatchers.Main) { done(s) }
         }
     }
