@@ -15,6 +15,7 @@ import com.example.c001apk.logic.repository.HistoryFavoriteRepo
 import com.example.c001apk.logic.repository.NetworkRepo
 import com.example.c001apk.ui.base.BaseAppViewModel
 import com.example.c001apk.util.Event
+import com.example.c001apk.util.PrefManager
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
@@ -22,8 +23,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.launch
-import org.json.JSONArray
-import org.json.JSONObject
 
 class TopicContentViewModel @AssistedInject constructor(
     @Assisted("url") var url: String,
@@ -51,8 +50,6 @@ class TopicContentViewModel @AssistedInject constructor(
         }
     }
 
-    val paramText = MutableLiveData<Event<String>>()
-
     private val isParamTab: Boolean =
         title.contains("参数") || url.contains("type=main")
 
@@ -71,7 +68,7 @@ class TopicContentViewModel @AssistedInject constructor(
 
     override fun fetchData() {
         loadList()
-        if (isParamTab && !dumped) {
+        if (isParamTab && !dumped && PrefManager.paramDump) {
             dumped = true
             viewModelScope.launch(Dispatchers.IO) { runProbe() }
         }
@@ -220,80 +217,11 @@ class TopicContentViewModel @AssistedInject constructor(
                 toastText.postValue(Event("该产品暂无公开配置(id=$pid)"))
                 return@launch
             }
-            val entries = rows.map { row ->
-                val raw = row.config_data?.takeIf { it.isNotBlank() } ?: row.id?.let { configId ->
-                    val detail = networkRepo.getProductConfig(configId).first().getOrNull().orEmpty()
-                    runCatching {
-                        JSONObject(detail).optJSONObject("data")?.optString("config_data").orEmpty()
-                    }.getOrDefault("")
-                }.orEmpty()
-                row to raw
+            val updated = dataList.value.orEmpty().map {
+                if (it.entityTemplate == "productConfigList") it.copy(configRows = rows) else it
             }
-            val text = buildString {
-                append("版本配置与参考价")
-                entries.forEach { entry ->
-                    val row = entry.first
-                    append("\n\n· ").append(row.title.orEmpty().ifEmpty { "未命名配置" })
-                    val price = row.price.orEmpty()
-                    if (price.isNotBlank()) append("   ¥").append(price)
-                    val meta = listOf(
-                        row.release_time?.takeIf { it.isNotBlank() }?.let { "发布于 $it" }.orEmpty(),
-                        row.cpu?.takeIf { it.isNotBlank() }?.let { "CPU $it" }.orEmpty(),
-                        row.ram?.takeIf { it.isNotBlank() }?.let { "内存 $it" }.orEmpty()
-                    ).filter { it.isNotEmpty() }
-                    if (meta.isNotEmpty()) append("\n  ").append(meta.joinToString(" · "))
-                    parseConfigData(entry.second).forEach { group ->
-                        append("\n\n【").append(group.first).append("】")
-                        group.second.forEach { field ->
-                            append("\n").append(field.first).append("：").append(field.second)
-                        }
-                    }
-                }
-                val sections = dataList.value.orEmpty()
-                if (sections.isNotEmpty()) {
-                    append("\n\n———— 分区入口 ————")
-                    sections.forEachIndexed { index, item ->
-                        append("\n").append(index + 1).append(". [").append(item.entityType).append("] ")
-                            .append(item.title.orEmpty())
-                        append("\n   url=").append(item.url.orEmpty())
-                        append("  id=").append(item.id.orEmpty())
-                        append("  entityId=").append(item.entityId.orEmpty())
-                        item.entities?.forEach { child ->
-                            append("\n   - ").append(child.title).append("  ").append(child.url)
-                        }
-                    }
-                }
-            }
-            if (text.isNotBlank()) paramText.postValue(Event(text))
+            dataList.postValue(updated)
         }
-    }
-
-    private fun parseConfigData(raw: String?): List<Pair<String, List<Pair<String, String>>>> {
-        val groups = ArrayList<Pair<String, List<Pair<String, String>>>>()
-        val json = raw?.takeIf { it.isNotBlank() } ?: return groups
-        runCatching {
-            val root = JSONObject(json)
-            root.keys().forEach { group ->
-                val obj = root.optJSONObject(group) ?: return@forEach
-                val fields = ArrayList<Pair<String, String>>()
-                obj.keys().forEach { key ->
-                    val value = obj.opt(key)
-                    val text = when (value) {
-                        null, JSONObject.NULL -> ""
-                        is JSONArray -> (0 until value.length()).mapNotNull { i ->
-                            value.opt(i)?.toString()?.takeIf { it.isNotBlank() }
-                        }.joinToString("，")
-                        is JSONObject -> value.keys().asSequence().mapNotNull { k ->
-                            value.opt(k)?.toString()?.takeIf { it.isNotBlank() }?.let { "$k: $it" }
-                        }.joinToString("；")
-                        else -> value.toString()
-                    }
-                    if (text.isNotBlank()) fields.add(key to text)
-                }
-                if (fields.isNotEmpty()) groups.add(group to fields)
-            }
-        }
-        return groups
     }
 
 }
