@@ -39,7 +39,6 @@ class MessageSecondAdapter : RecyclerView.Adapter<MessageSecondAdapter.SecondVie
 
         override fun onClick(view: View?) {
             when (view?.id) {
-                // 我的装备：直接进入装备页；「修改/编辑装备」按钮放在该页右上角
                 R.id.equipmentLayout ->
                     if (PrefManager.isLogin) {
                         IntentUtil.startActivity<WebViewActivity>(itemView.context) {
@@ -52,7 +51,7 @@ class MessageSecondAdapter : RecyclerView.Adapter<MessageSecondAdapter.SecondVie
                     }
 
                 R.id.historyLayout ->
-                    IntentUtil.startActivity<CloudHistoryActivity>(itemView.context)
+                    IntentUtil.startActivity<CloudHistoryActivity>(itemView.context) {}
 
                 R.id.freqLayout ->
                     if (PrefManager.isLogin) {
