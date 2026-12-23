@@ -106,7 +106,13 @@ interface ItemListener {
     }
 
     fun onViewTopic(view: View, type: String?, title: String?, url: String?, id: String?) {
-        if (id.isNullOrEmpty() && !url.isNullOrEmpty()) {
+        if (!url.isNullOrEmpty() && (
+                    id.isNullOrEmpty()
+                            || url.contains("/mp/")
+                            || url.startsWith("#/")
+                            || url.contains("/page?url=")
+                    )
+        ) {
             openLink(view.context, url, title)
             return
         }
