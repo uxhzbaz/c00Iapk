@@ -87,7 +87,8 @@
             app:layout_constraintStart_toStartOf="@id/uname"
             app:layout_constraintTop_toBottomOf="@id/message"
             app:pic="@{data.pic}"
-            app:picArr="@{data.picArr}" />
+            app:picArr="@{data.picArr}"
+            app:liveId='@{"reply_" + data.id}' />
 
         <TextView
             android:id="@+id/pubDate"

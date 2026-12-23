@@ -32,6 +32,7 @@ import android.widget.ImageView
 import androidx.core.content.ContextCompat
 import com.example.c001apk.R
 import com.example.c001apk.util.ImageUtil
+import com.example.c001apk.util.LivePhotoUtils
 import com.example.c001apk.util.dp
 import com.example.c001apk.view.BadgedImageView
 import com.google.android.material.shape.RoundedCornerTreatment
@@ -45,6 +46,8 @@ class NineGridImageView @JvmOverloads constructor(
 ) : ViewGroup(context, attrs, defStyleAttr) {
 
     var isCompress = false
+
+    var liveId: String? = null
 
     private var urlList: List<String>? = null
 
@@ -152,7 +155,7 @@ class NineGridImageView @JvmOverloads constructor(
             }
             urlList?.let { urlList ->
                 childrenView.setOnClickListener {
-                    ImageUtil.startBigImgView(this, childrenView, urlList, i)
+                    ImageUtil.startBigImgView(this, childrenView, urlList, i, liveId)
                 }
             }
             childrenView.layout(left, top, right, bottom)
@@ -213,7 +216,9 @@ class NineGridImageView @JvmOverloads constructor(
                     val imageLp = ImageUtil.getImageLp(replace)
                     imgWidth = imageLp.first
                     imgHeight = imageLp.second
-                    if (replace.endsWith("gif") || imgHeight > imgWidth * 22f / 9f) {
+                    if (LivePhotoUtils.isLivePhotoUrl(replace)) {
+                        setBadge("实况")
+                    } else if (replace.endsWith("gif") || imgHeight > imgWidth * 22f / 9f) {
                         setBadge(
                             if (replace.endsWith("gif")) "GIF"
                             else "长图"

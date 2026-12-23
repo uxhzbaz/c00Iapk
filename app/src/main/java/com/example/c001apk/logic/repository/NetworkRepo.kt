@@ -131,6 +131,11 @@ class NetworkRepo @Inject constructor(
         Result.success(appResponse.headers()["Location"])
     }
 
+    suspend fun getLivePhotoVideoUrl(picUrl: String, id: String): String? =
+        runCatching {
+            apiServiceNoRedirect.getLivePhotoVideo(picUrl, id).response().headers()["Location"]
+        }.getOrNull()
+
     suspend fun getAppsUpdate(pkgs: String) = fire {
         val multipartBody =
             MultipartBody.Part.createFormData("pkgs", pkgs)

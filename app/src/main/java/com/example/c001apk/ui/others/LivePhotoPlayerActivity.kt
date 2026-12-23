@@ -5,24 +5,35 @@ import android.os.Bundle
 import android.view.Gravity
 import android.view.ViewGroup
 import android.widget.FrameLayout
+import android.widget.ProgressBar
 import android.widget.TextView
+import android.widget.Toast
 import android.widget.VideoView
 import androidx.appcompat.app.AppCompatActivity
+import androidx.lifecycle.lifecycleScope
+import com.example.c001apk.logic.repository.NetworkRepo
+import com.example.c001apk.util.LivePhotoUtils
 import com.example.c001apk.util.dp
+import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import javax.inject.Inject
 
-/**
- * 实况照片内嵌视频播放器。
- * 全屏黑底，居中循环播放拆出的 MP4；点击任意处关闭。
- */
+@AndroidEntryPoint
 class LivePhotoPlayerActivity : AppCompatActivity() {
+
+    @Inject
+    lateinit var networkRepo: NetworkRepo
 
     private var videoView: VideoView? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        val path = intent.getStringExtra("path")
-        if (path.isNullOrEmpty()) {
+        val picUrl = intent.getStringExtra("picUrl")
+        val liveId = intent.getStringExtra("liveId")
+        if (picUrl.isNullOrEmpty() || liveId.isNullOrEmpty()) {
             finish()
             return
         }
@@ -41,17 +52,26 @@ class LivePhotoPlayerActivity : AppCompatActivity() {
                 FrameLayout.LayoutParams.MATCH_PARENT,
                 Gravity.CENTER
             )
-            setVideoPath(path)
             setOnPreparedListener { mp ->
                 mp.isLooping = true
                 start()
             }
-            setOnErrorListener { _, _, _ ->
-                finish()
+            setOnErrorListener { _, what, extra ->
+                Toast.makeText(this@LivePhotoPlayerActivity, "实况视频播放失败($what/$extra)", Toast.LENGTH_SHORT).show()
                 true
             }
+            setOnClickListener { finish() }
         }
         root.addView(videoView)
+
+        val progress = ProgressBar(this).apply {
+            layoutParams = FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.WRAP_CONTENT,
+                FrameLayout.LayoutParams.WRAP_CONTENT,
+                Gravity.CENTER
+            )
+        }
+        root.addView(progress)
 
         val hint = TextView(this).apply {
             text = "实况照片 · 点击关闭"
@@ -66,8 +86,20 @@ class LivePhotoPlayerActivity : AppCompatActivity() {
         root.addView(hint)
 
         root.setOnClickListener { finish() }
-
         setContentView(root)
+
+        lifecycleScope.launch {
+            val videoUrl = withContext(Dispatchers.IO) {
+                networkRepo.getLivePhotoVideoUrl(LivePhotoUtils.resolverPicUrl(picUrl), liveId)
+            }
+            progress.visibility = android.view.View.GONE
+            if (videoUrl.isNullOrEmpty()) {
+                Toast.makeText(this@LivePhotoPlayerActivity, "未能解析实况视频地址", Toast.LENGTH_SHORT).show()
+                finish()
+                return@launch
+            }
+            videoView?.setVideoPath(videoUrl)
+        }
     }
 
     override fun onDestroy() {

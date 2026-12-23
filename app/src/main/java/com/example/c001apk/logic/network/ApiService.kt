@@ -131,6 +131,12 @@ interface ApiService {
         @Query("vc") vc: String,
     ): Call<Any>
 
+    @GET("/v6/livePhoto/showVideo")
+    fun getLivePhotoVideo(
+        @Query("picUrl") picUrl: String,
+        @Query("id") id: String,
+    ): Call<Any>
+
     @Multipart
     @POST("/v6/apk/checkUpdate?coolmarket_beta=0")
     fun getAppsUpdate(

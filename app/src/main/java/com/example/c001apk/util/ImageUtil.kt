@@ -233,7 +233,8 @@ object ImageUtil {
         nineGridView: NineGridImageView,
         imageView: ImageView,
         urlList: List<String>,
-        position: Int
+        position: Int,
+        liveId: String? = null
     ) {
         val thumbList: MutableList<String> = ArrayList()
         val originList: MutableList<String> = ArrayList()
@@ -279,7 +280,7 @@ object ImageUtil {
 
                 override fun onShowFinish(mojitoView: MojitoView, showImmediately: Boolean) {
                     viewerActivity = mojitoView.context as? FragmentActivity
-                    viewerActivity?.let { LivePhotoOverlay.show(it, originList[position]) }
+                    viewerActivity?.let { LivePhotoOverlay.show(it, originList[position], liveId) }
                 }
 
                 override fun onMojitoViewFinish(pagePosition: Int) {
@@ -293,7 +294,7 @@ object ImageUtil {
                     nineGridView.getImageViews().forEachIndexed { index, imageView ->
                         imageView.isVisible = position != index
                     }
-                    viewerActivity?.let { LivePhotoOverlay.show(it, originList[position]) }
+                    viewerActivity?.let { LivePhotoOverlay.show(it, originList[position], liveId) }
                 }
 
                 override fun onLongClick(
@@ -350,11 +351,11 @@ object ImageUtil {
             setOnMojitoListener(object : SimpleMojitoViewCallback() {
                 override fun onShowFinish(mojitoView: MojitoView, showImmediately: Boolean) {
                     viewerActivity = mojitoView.context as? FragmentActivity
-                    viewerActivity?.let { LivePhotoOverlay.show(it, originList[0]) }
+                    viewerActivity?.let { LivePhotoOverlay.show(it, originList[0], null) }
                 }
 
                 override fun onViewPageSelected(position: Int) {
-                    viewerActivity?.let { LivePhotoOverlay.show(it, originList[position]) }
+                    viewerActivity?.let { LivePhotoOverlay.show(it, originList[position], null) }
                 }
 
                 override fun onMojitoViewFinish(pagePosition: Int) {
@@ -390,7 +391,7 @@ object ImageUtil {
             setOnMojitoListener(object : SimpleMojitoViewCallback() {
                 override fun onShowFinish(mojitoView: MojitoView, showImmediately: Boolean) {
                     viewerActivity = mojitoView.context as? FragmentActivity
-                    viewerActivity?.let { LivePhotoOverlay.show(it, url.http2https) }
+                    viewerActivity?.let { LivePhotoOverlay.show(it, url.http2https, null) }
                 }
 
                 override fun onMojitoViewFinish(pagePosition: Int) {

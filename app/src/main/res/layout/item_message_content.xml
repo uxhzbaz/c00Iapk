@@ -188,7 +188,8 @@
                         app:layout_constraintStart_toStartOf="parent"
                         app:layout_constraintTop_toBottomOf="@id/forwardMessage"
                         app:pic="@{data.pic}"
-                        app:picArr="@{data.forwardSourceFeed.picArr}" />
+                        app:picArr="@{data.forwardSourceFeed.picArr}"
+                        app:liveId='@{"feed_" + data.forwardSourceFeed.id}' />
 
                 </androidx.constraintlayout.widget.ConstraintLayout>
 

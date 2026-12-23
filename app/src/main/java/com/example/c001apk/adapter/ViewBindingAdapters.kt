@@ -180,6 +180,11 @@ fun setGridView(
     }
 }
 
+@BindingAdapter("liveId")
+fun setLiveId(imageView: NineGridImageView, liveId: String?) {
+    imageView.liveId = liveId
+}
+
 @BindingAdapter("setLike")
 fun setLike(textView: TextView, isLike: Int?) {
     isLike?.let {
