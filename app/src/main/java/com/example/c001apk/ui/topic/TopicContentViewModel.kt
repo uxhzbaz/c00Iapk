@@ -9,6 +9,7 @@ import com.example.c001apk.adapter.LoadingState
 import com.example.c001apk.constant.Constants.LOADING_EMPTY
 import com.example.c001apk.constant.Constants.LOADING_END
 import com.example.c001apk.constant.Constants.LOADING_FAILED
+import com.example.c001apk.logic.model.HomeFeedResponse
 import com.example.c001apk.logic.repository.BlackListRepo
 import com.example.c001apk.logic.repository.HistoryFavoriteRepo
 import com.example.c001apk.logic.repository.NetworkRepo
@@ -55,7 +56,7 @@ class TopicContentViewModel @AssistedInject constructor(
     private val isParamTab: Boolean =
         title.contains("参数") || url.contains("type=main")
 
-    private val productId: String =
+    private val productIdFromUrl: String =
         url.substringAfter("id=", "").substringBefore("&").substringBefore("#")
 
     private var paramLoaded = false
@@ -66,10 +67,6 @@ class TopicContentViewModel @AssistedInject constructor(
 
     override fun fetchData() {
         loadList()
-        if (isParamTab && !paramLoaded) {
-            paramLoaded = true
-            loadParamTable()
-        }
     }
 
     private fun loadList() {
@@ -92,7 +89,6 @@ class TopicContentViewModel @AssistedInject constructor(
                                 loadingState.postValue(LoadingState.LoadingError(data.message))
                             else
                                 footerState.postValue(FooterState.LoadingError(data.message))
-                            return@collect
                         } else if (!data.data.isNullOrEmpty()) {
                             lastItem = data.data.last().id
                             if (isRefreshing)
@@ -132,21 +128,40 @@ class TopicContentViewModel @AssistedInject constructor(
                             footerState.postValue(FooterState.LoadingError(LOADING_FAILED))
                         result.exceptionOrNull()?.printStackTrace()
                     }
+                    if (isParamTab && !paramLoaded) {
+                        paramLoaded = true
+                        val pid = productIdFromUrl.ifEmpty {
+                            extractProductId(data?.data.orEmpty())
+                        }
+                        if (pid.isNotEmpty()) loadParamTable(pid)
+                        else toastText.postValue(Event("参数页缺少产品 ID"))
+                    }
                     isRefreshing = false
                     isLoadMore = false
                 }
         }
     }
 
-    private fun loadParamTable() {
-        if (productId.isEmpty()) {
-            toastText.postValue(Event("参数页缺少产品 ID"))
-            return
+    private fun extractProductId(list: List<HomeFeedResponse.Data>): String {
+        val regex = Regex("productId=(\\d+)")
+        list.forEach { item ->
+            listOf(item.url, item.extraUrl, item.message, item.entityId)
+                .filterNotNull()
+                .forEach { text ->
+                    regex.find(text)?.let { return it.groupValues[1] }
+                }
+            item.entities?.forEach { child ->
+                regex.find(child.url)?.let { return it.groupValues[1] }
+            }
         }
+        return ""
+    }
+
+    private fun loadParamTable(pid: String) {
         viewModelScope.launch(Dispatchers.IO) {
-            val response = networkRepo.getProductLayout(productId).first().getOrNull()
+            val response = networkRepo.getProductLayout(pid).first().getOrNull()
             if (response == null) {
-                toastText.postValue(Event("产品详情加载失败"))
+                toastText.postValue(Event("产品详情加载失败(id=$pid)"))
                 return@launch
             }
             if (!response.message.isNullOrEmpty()) {
@@ -155,17 +170,17 @@ class TopicContentViewModel @AssistedInject constructor(
             }
             val rows = response.data?.configRows.orEmpty()
             if (rows.isEmpty()) {
-                toastText.postValue(Event("该产品暂无公开配置"))
+                toastText.postValue(Event("该产品暂无公开配置(id=$pid)"))
                 return@launch
             }
             val entries = rows.map { row ->
-                val data = row.config_data?.takeIf { it.isNotBlank() } ?: row.id?.let { configId ->
+                val raw = row.config_data?.takeIf { it.isNotBlank() } ?: row.id?.let { configId ->
                     val detail = networkRepo.getProductConfig(configId).first().getOrNull().orEmpty()
                     runCatching {
                         JSONObject(detail).optJSONObject("data")?.optString("config_data").orEmpty()
                     }.getOrDefault("")
                 }.orEmpty()
-                row to data
+                row to raw
             }
             val text = buildString {
                 append("版本配置与参考价")
