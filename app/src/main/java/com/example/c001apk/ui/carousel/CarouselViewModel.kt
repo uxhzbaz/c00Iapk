@@ -52,11 +52,34 @@ class CarouselViewModel @AssistedInject constructor(
     var pageTitle: String? = null
     private var tmpList: ArrayList<HomeFeedResponse.Data>? = null
 
+    private val feedId: String =
+        url.substringAfter("id=", "").substringBefore("&").substringBefore("#")
+    private val feedType: String =
+        url.substringAfter("feedType=", "").substringBefore("&")
+            .ifEmpty { url.substringAfter("type=", "feed").substringBefore("&") }
+            .ifEmpty { "feed" }
+    private val route: String = when {
+        url.contains("/feed/hotReplyList") -> "hotReply"
+        url.contains("/feed/likeList") -> "likeUser"
+        url.contains("/feed/forwardList") -> "forwardUser"
+        else -> ""
+    }
+    private val interactionPath: String
+        get() = when (route) {
+            "hotReply" -> "/v6/feed/hotReplyList?discussMode=1"
+            "likeUser" -> "/v6/feed/likeList?listType=lastupdate_desc"
+            else -> "/v6/feed/forwardList?type=$feedType"
+        }
+
     override fun fetchData() {
         loadCarouselList()
     }
 
     fun initCarouselList() {
+        if (route.isNotEmpty()) {
+            loadInteractionList()
+            return
+        }
         viewModelScope.launch(Dispatchers.IO) {
             networkRepo.getDataList(url, title, null, lastItem, page)
                 .collect { result ->
@@ -102,6 +125,10 @@ class CarouselViewModel @AssistedInject constructor(
     }
 
     private fun loadCarouselList() {
+        if (route.isNotEmpty()) {
+            loadInteractionList()
+            return
+        }
         viewModelScope.launch(Dispatchers.IO) {
             tmpList?.let {
                 dataList.postValue(it)
@@ -168,6 +195,61 @@ class CarouselViewModel @AssistedInject constructor(
                         else
                             footerState.postValue(FooterState.LoadingError(LOADING_FAILED))
                         result.exceptionOrNull()?.printStackTrace()
+                    }
+                    isRefreshing = false
+                    isLoadMore = false
+                }
+        }
+    }
+
+    private fun loadInteractionList() {
+        viewModelScope.launch(Dispatchers.IO) {
+            if (isRefreshing) page = 1
+            val current = page
+            networkRepo.getFeedUserList(interactionPath, feedId, current)
+                .collect { result ->
+                    val data = result.getOrNull()
+                    val list = if (isRefreshing) ArrayList() else ArrayList(dataList.value.orEmpty())
+                    if (data == null) {
+                        isEnd = true
+                        if (listSize <= 0) {
+                            activityState.postValue(LoadingState.LoadingFailed(LOADING_FAILED))
+                            loadingState.postValue(LoadingState.LoadingFailed(LOADING_FAILED))
+                        } else {
+                            footerState.postValue(FooterState.LoadingError(LOADING_FAILED))
+                        }
+                        result.exceptionOrNull()?.printStackTrace()
+                    } else if (!data.message.isNullOrEmpty()) {
+                        if (listSize <= 0) {
+                            activityState.postValue(LoadingState.LoadingError(data.message.orEmpty()))
+                            loadingState.postValue(LoadingState.LoadingError(data.message.orEmpty()))
+                        } else {
+                            footerState.postValue(FooterState.LoadingError(data.message.orEmpty()))
+                        }
+                    } else {
+                        val rows = data.data.orEmpty().map { row ->
+                            when (row.entityType) {
+                                "user", "contacts", "feed_reply" -> row
+                                else -> row.copy(
+                                    entityType = if (route == "hotReply") "feed_reply" else "user"
+                                )
+                            }
+                        }
+                        list.addAll(rows)
+                        if (rows.isNotEmpty()) page = current + 1 else isEnd = true
+                        dataList.postValue(list)
+                        if (listSize <= 0) {
+                            val state =
+                                if (rows.isEmpty()) LoadingState.LoadingFailed(LOADING_EMPTY)
+                                else LoadingState.LoadingDone
+                            activityState.postValue(state)
+                            loadingState.postValue(state)
+                        } else {
+                            footerState.postValue(
+                                if (isEnd) FooterState.LoadingEnd(LOADING_END)
+                                else FooterState.LoadingDone
+                            )
+                        }
                     }
                     isRefreshing = false
                     isLoadMore = false
