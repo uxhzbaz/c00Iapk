@@ -191,14 +191,25 @@ class TopicContentViewModel @AssistedInject constructor(
                     if (price.isNotBlank()) append("   ¥").append(price)
                     val meta = listOf(
                         row.release_time?.takeIf { it.isNotBlank() }?.let { "发布于 $it" }.orEmpty(),
-                        row.cpu.orEmpty(),
-                        row.ram.orEmpty()
+                        row.cpu?.takeIf { it.isNotBlank() }?.let { "CPU $it" }.orEmpty(),
+                        row.ram?.takeIf { it.isNotBlank() }?.let { "内存 $it" }.orEmpty()
                     ).filter { it.isNotEmpty() }
                     if (meta.isNotEmpty()) append("\n  ").append(meta.joinToString(" · "))
                     parseConfigData(entry.second).forEach { group ->
                         append("\n\n【").append(group.first).append("】")
                         group.second.forEach { field ->
                             append("\n").append(field.first).append("：").append(field.second)
+                        }
+                    }
+                }
+                val sections = dataList.value.orEmpty().filter { it.entityType == "card" }
+                if (sections.isNotEmpty()) {
+                    append("\n\n———— 分区入口 ————")
+                    sections.forEach { card ->
+                        append("\n· ").append(card.title.orEmpty())
+                        card.url?.takeIf { it.isNotBlank() }?.let { append("\n   ").append(it) }
+                        card.entities?.forEach { child ->
+                            append("\n   ").append(child.title).append("  ").append(child.url)
                         }
                     }
                 }
