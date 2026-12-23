@@ -581,7 +581,7 @@ class AppAdapter(
 
                     "imageSquareScrollCard" -> 13
 
-                    else -> throw IllegalArgumentException("entityType error: ${currentList[position].entityTemplate}")
+                    else -> 7
                 }
             }
 
@@ -604,7 +604,7 @@ class AppAdapter(
 
             "recentHistory" -> 12
 
-            else -> throw IllegalArgumentException("entityType error: ${currentList[position].entityType}")
+            else -> 7
         }
     }
 
