@@ -54,6 +54,18 @@ class TopicContentFragment : BaseAppFragment<TopicContentViewModel>(),
                 }
             }
         }
+
+        viewModel.dumpText.observe(viewLifecycleOwner) { event ->
+            event.getContentIfNotHandledOrReturnNull()?.let { text ->
+                val file = java.io.File(requireContext().getExternalFilesDir(null), "param_dump.txt")
+                runCatching { file.writeText(text) }
+                Toast.makeText(
+                    requireContext(),
+                    "诊断文件：${file.absolutePath}",
+                    Toast.LENGTH_LONG
+                ).show()
+            }
+        }
     }
 
     override fun onSearch(type: String, value: String, id: String?) {
