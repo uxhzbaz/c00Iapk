@@ -6,10 +6,8 @@ import androidx.fragment.app.viewModels
 import com.example.c001apk.adapter.FooterState
 import com.example.c001apk.adapter.LoadingState
 import com.example.c001apk.ui.base.BaseAppFragment
-import com.example.c001apk.ui.others.CopyActivity
 import com.example.c001apk.ui.search.IOnSearchMenuClickContainer
 import com.example.c001apk.ui.search.IOnSearchMenuClickListener
-import com.example.c001apk.util.IntentUtil
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 
@@ -44,14 +42,6 @@ class TopicContentFragment : BaseAppFragment<TopicContentViewModel>(),
         viewModel.toastText.observe(viewLifecycleOwner) { event ->
             event.getContentIfNotHandledOrReturnNull()?.let {
                 Toast.makeText(requireContext(), it, Toast.LENGTH_SHORT).show()
-            }
-        }
-
-        viewModel.paramText.observe(viewLifecycleOwner) { event ->
-            event.getContentIfNotHandledOrReturnNull()?.let { text ->
-                IntentUtil.startActivity<CopyActivity>(requireContext()) {
-                    putExtra("text", text)
-                }
             }
         }
 
