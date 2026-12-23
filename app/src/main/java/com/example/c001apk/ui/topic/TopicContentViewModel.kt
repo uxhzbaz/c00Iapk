@@ -65,8 +65,55 @@ class TopicContentViewModel @AssistedInject constructor(
         if (isParamTab) listOf("feed", "topic", "product", "user", "card")
         else listOf("feed", "topic", "product", "user")
 
+    val dumpText = MutableLiveData<Event<String>>()
+
+    private var dumped = false
+
     override fun fetchData() {
         loadList()
+        if (isParamTab && !dumped) {
+            dumped = true
+            viewModelScope.launch(Dispatchers.IO) { runProbe() }
+        }
+    }
+
+    private suspend fun runProbe() {
+        val sb = StringBuilder()
+        sb.append("tabUrl=").append(url).append('\n')
+        sb.append("title=").append(title).append('\n')
+        val rawTab = networkRepo.getDataListRaw(url, title, "", null, 1).first().getOrNull().orEmpty()
+        sb.append("\n--- DATA_LIST raw ---\n").append(rawTab)
+        val pid = productIdFromUrl.ifEmpty {
+            Regex("productId=(\\d+)").find(rawTab)?.groupValues?.get(1).orEmpty()
+        }
+        sb.append("\n\npid=").append(pid).append('\n')
+        if (pid.isNotEmpty()) {
+            sb.append("\n--- PRODUCT_DETAIL raw ---\n")
+                .append(networkRepo.getProductDetailRaw(pid).first().getOrNull().orEmpty())
+            sb.append("\n\n--- VERSION_LIST raw ---\n")
+                .append(networkRepo.getProductVersionListRaw(pid).first().getOrNull().orEmpty())
+        }
+        val candidates = Regex(
+            "(https://m\\.coolapk\\.com/mp/[^\"\\s\\\\]*|#/[^\"\\s\\\\]*|/page\\?url=[^\"\\s\\\\]*)"
+        ).findAll(rawTab).map {
+            it.value.replace("\\u0026", "&").replace("\\/", "/")
+        }.distinct().take(8).toList()
+        candidates.forEach { candidate ->
+            sb.append("\n\n--- TRY raw: ").append(candidate).append(" ---\n")
+                .append(
+                    networkRepo.getDataListRaw(candidate, "", "", null, 1).first()
+                        .getOrNull()?.take(1200).orEmpty()
+                )
+            if (!candidate.startsWith("/page?url=")) {
+                val wrapped = "/page?url=/" + candidate.removePrefix("#/")
+                sb.append("\n\n--- TRY wrapped: ").append(wrapped).append(" ---\n")
+                    .append(
+                        networkRepo.getDataListRaw(wrapped, "", "", null, 1).first()
+                            .getOrNull()?.take(1200).orEmpty()
+                    )
+            }
+        }
+        dumpText.postValue(Event(sb.toString()))
     }
 
     private fun loadList() {
