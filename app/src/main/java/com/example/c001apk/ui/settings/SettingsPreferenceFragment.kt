@@ -150,6 +150,7 @@ class SettingsPreferenceFragment : PreferenceFragmentCompat() {
                 "isRecordHistory" -> PrefManager.isRecordHistory
                 "isIconMiniCard" -> PrefManager.isIconMiniCard
                 "isOpenLinkOutside" -> PrefManager.isOpenLinkOutside
+                "paramDump" -> PrefManager.paramDump
                 "isColorFilter" -> PrefManager.isColorFilter
                 "isCheckUpdate" -> PrefManager.isCheckUpdate
                 else -> throw IllegalArgumentException("Invalid key: $key")
@@ -165,6 +166,7 @@ class SettingsPreferenceFragment : PreferenceFragmentCompat() {
                 "isRecordHistory" -> PrefManager.isRecordHistory = value
                 "isIconMiniCard" -> PrefManager.isIconMiniCard = value
                 "isOpenLinkOutside" -> PrefManager.isOpenLinkOutside = value
+                "paramDump" -> PrefManager.paramDump = value
                 "isColorFilter" -> PrefManager.isColorFilter = value
                 "isCheckUpdate" -> PrefManager.isCheckUpdate = value
                 else -> throw IllegalArgumentException("Invalid key: $key")
