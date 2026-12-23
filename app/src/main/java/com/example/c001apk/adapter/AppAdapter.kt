@@ -283,11 +283,14 @@ class AppAdapter(
                     itemView.context.getColor(R.color.home_card_background_color)
                 )
             }
-            binding.commentNum.text =
-                if (data.entityType == "topic")
-                    "${data.commentnumTxt}讨论"
-                else
-                    "${data.feedCommentNumTxt}讨论"
+            val hot = data.hotNumTxt.orEmpty()
+            val comment =
+                if (data.entityType == "topic") data.commentnumTxt.orEmpty()
+                else data.feedCommentNumTxt.orEmpty()
+            binding.hotNum.isVisible = hot.isNotEmpty()
+            binding.hotNum.text = if (hot.isEmpty()) "" else "${hot}热度"
+            binding.commentNum.isVisible = comment.isNotEmpty()
+            binding.commentNum.text = if (comment.isEmpty()) "" else "${comment}讨论"
 
             binding.setVariable(BR.data, data)
             binding.setVariable(BR.listener, listener)
