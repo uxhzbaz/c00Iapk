@@ -4,11 +4,11 @@ import android.net.Uri;
 import android.view.View;
 
 import com.bumptech.glide.Glide;
+import com.bumptech.glide.load.DataSource;
 import com.bumptech.glide.load.engine.GlideException;
 import com.bumptech.glide.load.resource.gif.GifDrawable;
 import com.bumptech.glide.request.RequestListener;
 import com.bumptech.glide.request.target.Target;
-import com.bumptech.glide.request.transition.Transition;
 
 import net.mikaelzero.mojito.interfaces.ImageViewLoadFactory;
 import net.mikaelzero.mojito.loader.ContentLoader;
@@ -30,21 +30,15 @@ public class SketchImageLoadFactory implements ImageViewLoadFactory {
             SketchImageView sketchView = (SketchImageView) view;
             String path = uri.getPath();
 
-            // GIF 改走 Glide 的纯 Java 解码，不再依赖 libpl_droidsonroids_gif.so。
-            // SketchImageView 的缩放对任意 Drawable 生效（zoom/Sizes 按 intrinsic 宽高回退计算，
-            // 缩放经 setImageMatrix 实现），GifDrawable 自带 Callback 驱动逐帧重绘，
-            // 因此全屏看图里 GIF 照常播放且缩放/拖动不受影响。
             if (path != null && isGifFile(path)) {
                 Glide.with(view)
                         .asGif()
                         .load(new File(path))
-                        // 沿用当前画面（缩略图）做占位，避免切原图时闪烁
                         .placeholder(sketchView.getDrawable())
                         .listener(new RequestListener<GifDrawable>() {
                             @Override
                             public boolean onLoadFailed(@Nullable GlideException e, Object model,
                                                         Target<GifDrawable> target, boolean isFirstResource) {
-                                // 解码失败回退 Sketch 静态解码，至少显示画面
                                 displayBySketch(sketchView, path);
                                 return true;
                             }
@@ -52,7 +46,7 @@ public class SketchImageLoadFactory implements ImageViewLoadFactory {
                             @Override
                             public boolean onResourceReady(GifDrawable resource, Object model,
                                                            Target<GifDrawable> target,
-                                                           Transition<? super GifDrawable> transition,
+                                                           DataSource dataSource,
                                                            boolean isFirstResource) {
                                 return false;
                             }
@@ -67,11 +61,10 @@ public class SketchImageLoadFactory implements ImageViewLoadFactory {
 
     private void displayBySketch(@NotNull SketchImageView view, String path) {
         Sketch.with(view.getContext()).display(path, view).loadingImage((context, sketchView, displayOptions) -> {
-            return view.getDrawable(); // 解决缩略图切换到原图显示的时候会闪烁的问题
+            return view.getDrawable();
         }).commit();
     }
 
-    /** 读文件头 6 字节判断 GIF87a / GIF89a */
     private static boolean isGifFile(@NotNull String path) {
         try (InputStream is = new FileInputStream(path)) {
             byte[] header = new byte[6];
