@@ -55,3 +55,34 @@ class TopicContentFragment : BaseAppFragment<TopicContentViewModel>(),
             }
         }
     }
+
+    override fun onSearch(type: String, value: String, id: String?) {
+        viewModel.title = value
+        when (value) {
+            "最近回复" -> viewModel.url =
+                "/page?url=/product/feedList?type=feed&id=$id&ignoreEntityById=1"
+
+            "热度排序" -> viewModel.url =
+                "/page?url=/product/feedList?type=feed&id=$id&listType=rank_score"
+
+            "最新发布" -> viewModel.url =
+                "/page?url=/product/feedList?type=feed&id=$id&ignoreEntityById=1&listType=dateline_desc"
+        }
+        viewModel.dataList.value = emptyList()
+        viewModel.footerState.value = FooterState.LoadingDone
+        viewModel.loadingState.value = LoadingState.Loading
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (viewModel.title == "讨论")
+            (parentFragment as? IOnSearchMenuClickContainer)?.controller = this
+    }
+
+    override fun onPause() {
+        super.onPause()
+        if (viewModel.title == "讨论")
+            (parentFragment as? IOnSearchMenuClickContainer)?.controller = null
+    }
+
+}
