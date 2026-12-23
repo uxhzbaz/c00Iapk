@@ -271,8 +271,9 @@ data class HomeFeedResponse(
         @SerializedName("price_min") val priceMin: String? = null,
         @SerializedName("star_average_score") val starAverageScore: String? = null,
         @SerializedName("config_name") val configName: String? = null,
-        val productSpecs: List? = null,
+        val productSpecs: List<String>? = null,
         val productRatingSpecs: Map<String, String>? = null
     ) : Parcelable
 
 }
+
