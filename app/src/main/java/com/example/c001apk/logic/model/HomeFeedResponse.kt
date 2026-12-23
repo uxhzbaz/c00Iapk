@@ -119,7 +119,19 @@ data class HomeFeedResponse(
         val userAction: UserAction?,
         val userInfo: UserInfo?,
         val fUserInfo: UserInfo?,
-        var isFollow: Int?
+        var isFollow: Int?,
+        val configRows: List<ConfigRow>? = null
+    ) : Parcelable
+
+    @Parcelize
+    data class ConfigRow(
+        val id: String? = null,
+        val title: String? = null,
+        val price: String? = null,
+        val cpu: String? = null,
+        val ram: String? = null,
+        val release_time: String? = null,
+        val config_data: String? = null
     ) : Parcelable
 
     @Parcelize
