@@ -131,7 +131,8 @@ data class HomeFeedResponse(
         val cpu: String? = null,
         val ram: String? = null,
         val release_time: String? = null,
-        val config_data: String? = null
+        val config_data: String? = null,
+        val url: String? = null
     ) : Parcelable
 
     @Parcelize
