@@ -178,6 +178,20 @@ class NetworkRepo @Inject constructor(
         Result.success(apiService.getProductConfig(id).await().string())
     }
 
+    suspend fun getDataListRaw(
+        url: String, title: String, subTitle: String?, lastItem: String?, page: Int
+    ) = fire {
+        Result.success(apiService.getDataListRaw(url, title, subTitle, lastItem, page).await().string())
+    }
+
+    suspend fun getProductDetailRaw(id: String) = fire {
+        Result.success(apiService.getProductDetailRaw(id).await().string())
+    }
+
+    suspend fun getProductVersionListRaw(id: String) = fire {
+        Result.success(apiService.getProductVersionListRaw(id).await().string())
+    }
+
     suspend fun getDataList(
         url: String, title: String, subTitle: String?, lastItem: String?, page: Int
     ) = fire {
