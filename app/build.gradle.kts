@@ -189,5 +189,9 @@ dependencies {
     testImplementation(libs.junit)
     implementation(libs.oss.android.sdk)
     implementation(libs.utilcode)
+    implementation(libs.markwon.core)
+    implementation(libs.markwon.ext.strikethrough)
+    implementation(libs.markwon.ext.tables)
+    implementation(libs.markwon.image.glide)
 
 }

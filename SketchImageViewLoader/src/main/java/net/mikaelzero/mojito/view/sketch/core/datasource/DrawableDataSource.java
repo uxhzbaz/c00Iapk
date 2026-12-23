@@ -26,9 +26,6 @@ import androidx.annotation.Nullable;
 
 import net.mikaelzero.mojito.view.sketch.core.cache.BitmapPool;
 import net.mikaelzero.mojito.view.sketch.core.decode.ImageAttrs;
-import net.mikaelzero.mojito.view.sketch.core.decode.NotFoundGifLibraryException;
-import net.mikaelzero.mojito.view.sketch.core.drawable.SketchGifDrawable;
-import net.mikaelzero.mojito.view.sketch.core.drawable.SketchGifFactory;
 import net.mikaelzero.mojito.view.sketch.core.request.ImageFrom;
 import net.mikaelzero.mojito.view.sketch.core.util.SketchUtils;
 
@@ -37,7 +34,6 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
-
 
 /**
  * 用于读取来自 drawable 资源的图片
@@ -122,11 +118,4 @@ public class DrawableDataSource implements DataSource {
         return ImageFrom.LOCAL;
     }
 
-    @NonNull
-    @Override
-    public SketchGifDrawable makeGifDrawable(@NonNull String key, @NonNull String uri, @NonNull ImageAttrs imageAttrs,
-                                             @NonNull BitmapPool bitmapPool) throws IOException, NotFoundGifLibraryException {
-        Resources resources = context.getResources();
-        return SketchGifFactory.createGifDrawable(key, uri, imageAttrs, getImageFrom(), bitmapPool, resources, drawableId);
-    }
 }

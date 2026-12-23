@@ -24,7 +24,6 @@ import androidx.annotation.Nullable;
 
 import net.mikaelzero.mojito.view.sketch.core.SketchView;
 import net.mikaelzero.mojito.view.sketch.core.drawable.SketchDrawable;
-import net.mikaelzero.mojito.view.sketch.core.drawable.SketchGifDrawable;
 import net.mikaelzero.mojito.view.sketch.core.drawable.SketchLoadingDrawable;
 import net.mikaelzero.mojito.view.sketch.core.drawable.SketchRefDrawable;
 import net.mikaelzero.mojito.view.sketch.core.request.CancelCause;
@@ -84,10 +83,6 @@ public class RequestFunction extends ViewFunction {
 
             if (drawable instanceof SketchRefDrawable) {
                 ((SketchRefDrawable) drawable).setIsDisplayed(callingStation, isDisplayed);
-            } else if (drawable instanceof SketchGifDrawable) {
-                if (!isDisplayed) {
-                    ((SketchGifDrawable) drawable).recycle();
-                }
             }
 
             isSketchDrawable = drawable instanceof SketchDrawable;

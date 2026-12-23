@@ -32,7 +32,6 @@ import net.mikaelzero.mojito.view.sketch.core.cache.MemoryCache;
 import net.mikaelzero.mojito.view.sketch.core.display.ImageDisplayer;
 import net.mikaelzero.mojito.view.sketch.core.drawable.SketchBitmapDrawable;
 import net.mikaelzero.mojito.view.sketch.core.drawable.SketchDrawable;
-import net.mikaelzero.mojito.view.sketch.core.drawable.SketchGifDrawable;
 import net.mikaelzero.mojito.view.sketch.core.drawable.SketchRefBitmap;
 import net.mikaelzero.mojito.view.sketch.core.drawable.SketchRefDrawable;
 import net.mikaelzero.mojito.view.sketch.core.drawable.SketchShapeBitmapDrawable;
@@ -202,14 +201,6 @@ public class DisplayRequest extends LoadRequest {
 
             Drawable drawable = new SketchBitmapDrawable(refBitmap, loadResult.getImageFrom());
             displayResult = new DisplayResult(drawable, loadResult.getImageFrom(), loadResult.getImageAttrs());
-            displayCompleted();
-        } else if (loadResult != null && loadResult.getGifDrawable() != null) {
-            SketchGifDrawable gifDrawable = loadResult.getGifDrawable();
-
-            // GifDrawable不能放入内存缓存中，因为GifDrawable需要依赖Callback才能播放，
-            // 如果缓存的话就会出现一个GifDrawable被显示在多个ImageView上的情况，这时候就只有最后一个能正常播放
-
-            displayResult = new DisplayResult((Drawable) gifDrawable, loadResult.getImageFrom(), loadResult.getImageAttrs());
             displayCompleted();
         } else {
             SLog.e(getLogName(), "Not found data after load completed. %s. %s", getThreadName(), getKey());

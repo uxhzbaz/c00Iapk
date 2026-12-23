@@ -409,6 +409,9 @@
             android:name=".ui.history.HistoryActivity"
             android:exported="false" />
         <activity
+            android:name=".ui.history.CloudHistoryActivity"
+            android:exported="false" />
+        <activity
             android:name=".ui.blacklist.BlackListActivity"
             android:exported="false" />
         <activity
@@ -453,6 +456,10 @@
             android:name=".ui.others.WebViewActivity"
             android:exported="false"
             android:process=":webview" />
+        <activity
+            android:name=".ui.others.LivePhotoPlayerActivity"
+            android:exported="false"
+            android:theme="@style/Theme.LivePhotoPlayer" />
         <activity
             android:name=".ui.topic.TopicActivity"
             android:exported="false" />

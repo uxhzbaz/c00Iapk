@@ -125,6 +125,8 @@
     <string name="copyText">复制</string>
     <string name="show_reply_1">查看对话</string>
     <string name="local_favorite">本地收藏</string>
+    <string name="myDevice">我的装备</string>
+    <string name="editDevice">编辑装备</string>
     <string name="about_developer">开发者</string>
     <string name="about_maintainer">维护者</string>
     <string name="backup">导出</string>
@@ -146,6 +148,8 @@
     <string name="type_answer">回答</string>
     <string name="type_vote">投票</string>
     <string name="check_apps_update">检查应用更新</string>
+    <string name="check_apps_update_summary">仅上传下方白名单内勾选的应用，默认不上传任何安装列表</string>
+    <string name="upload_app_list">自定义上传应用列表</string>
     <string name="check_user_info">查看用户资料</string>
     <string name="backup_data">备份数据</string>
     <string name="restore_data">恢复数据</string>

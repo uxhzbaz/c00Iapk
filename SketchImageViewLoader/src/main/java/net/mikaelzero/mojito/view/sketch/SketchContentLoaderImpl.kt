@@ -54,7 +54,6 @@ class SketchContentLoaderImpl : ContentLoader, LifecycleObserver {
         frameLayout = FrameLayout(context)
         sketchImageView = SketchImageView(context)
         sketchImageView.isZoomEnabled = true
-        sketchImageView.options.isDecodeGifImage = true
         frameLayout.addView(sketchImageView)
         screenHeight = if (mojitoConfig().transparentNavigationBar()) ScreenUtils.getScreenHeight(context) else ScreenUtils.getAppScreenHeight(context)
         screenWidth = ScreenUtils.getScreenWidth(context)

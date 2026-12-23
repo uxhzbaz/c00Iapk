@@ -2,6 +2,8 @@ package com.example.c001apk.ui.settings
 
 import android.annotation.SuppressLint
 import android.content.DialogInterface
+import android.content.pm.ApplicationInfo
+import android.content.pm.PackageManager
 import android.os.Bundle
 import android.text.format.Formatter
 import android.util.TypedValue
@@ -454,6 +456,64 @@ class SettingsPreferenceFragment : PreferenceFragmentCompat() {
             true
         }
 
+        findPreference<Preference>("uploadAppList")?.apply {
+            updateUploadAppListSummary(this)
+            setOnPreferenceClickListener {
+                showUploadAppListDialog(this)
+                true
+            }
+        }
+
+    }
+
+    /** 「自定义上传应用列表」摘要：当前已允许上传的应用数 */
+    private fun updateUploadAppListSummary(pref: Preference) {
+        val n = PrefManager.uploadAppWhitelist.size
+        pref.summary = if (n == 0) "未允许任何应用（不上传安装列表）" else "已允许 $n 个应用"
+    }
+
+    /**
+     * 多选对话框：列出全部非系统应用，勾选哪些应用允许上传给酷安做更新检查。
+     * 默认全不勾 = 不上传任何安装列表信息。
+     */
+    private fun showUploadAppListDialog(pref: Preference) {
+        val ctx = requireContext()
+        lifecycleScope.launch(Dispatchers.IO) {
+            val pm = ctx.packageManager
+            val apps = pm.getInstalledApplications(PackageManager.GET_META_DATA)
+                .filter {
+                    (it.flags and ApplicationInfo.FLAG_SYSTEM) != ApplicationInfo.FLAG_SYSTEM
+                        && it.packageName != "com.example.c001apk"
+                }
+                .map { it.packageName to pm.getApplicationLabel(it).toString() }
+                .sortedBy { it.second.lowercase() }
+            withContext(Dispatchers.Main) {
+                if (!isAdded) return@withContext
+                if (apps.isEmpty()) {
+                    Toast.makeText(ctx, "未找到可设置的应用", Toast.LENGTH_SHORT).show()
+                    return@withContext
+                }
+                val labels = apps.map { it.second }.toTypedArray()
+                val whitelist = PrefManager.uploadAppWhitelist
+                val checked = BooleanArray(apps.size) { apps[it].first in whitelist }
+                MaterialAlertDialogBuilder(ctx)
+                    .setTitle(R.string.upload_app_list)
+                    .setMultiChoiceItems(labels, checked) { _, which, isChecked ->
+                        checked[which] = isChecked
+                    }
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .setNeutralButton("全不选") { _, _ ->
+                        PrefManager.uploadAppWhitelist = emptySet()
+                        updateUploadAppListSummary(pref)
+                    }
+                    .setPositiveButton(android.R.string.ok) { _, _ ->
+                        PrefManager.uploadAppWhitelist =
+                            apps.filterIndexed { i, _ -> checked[i] }.map { it.first }.toSet()
+                        updateUploadAppListSummary(pref)
+                    }
+                    .show()
+            }
+        }
     }
 
     private fun showRestoreListDialog(files: MutableList<WebDavManager.BackupFile>) {

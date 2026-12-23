@@ -5,6 +5,7 @@ import com.example.c001apk.logic.model.CheckCountResponse
 import com.example.c001apk.logic.model.CheckResponse
 import com.example.c001apk.logic.model.CreateFeedResponse
 import com.example.c001apk.logic.model.FeedContentResponse
+import com.example.c001apk.logic.model.HitHistoryListResponse
 import com.example.c001apk.logic.model.HomeFeedResponse
 import com.example.c001apk.logic.model.LikeFeedResponse
 import com.example.c001apk.logic.model.LikeReplyResponse
@@ -90,6 +91,32 @@ interface ApiService {
         @Query("page") page: Int,
         @Query("lastItem") lastItem: String?
     ): Call<HomeFeedResponse>
+
+    /** 个人主页「图文」tab */
+    @GET("/v6/user/htmlFeedList")
+    fun getUserHtmlFeed(
+        @Query("uid") uid: String,
+        @Query("page") page: Int,
+        @Query("lastItem") lastItem: String?
+    ): Call<HomeFeedResponse>
+
+    /** 个人主页「问答」tab */
+    @GET("/v6/user/questionAndAnswerList")
+    fun getUserQuestionAndAnswer(
+        @Query("uid") uid: String,
+        @Query("page") page: Int,
+        @Query("lastItem") lastItem: String?
+    ): Call<HomeFeedResponse>
+
+    // ===== 云端浏览历史 =====
+
+    /** 酷安云端浏览历史（打开详情接口时服务端自动记录，无需显式上报） */
+    @GET("/v6/user/hitHistoryList")
+    fun getHitHistoryList(
+        @Query("page") page: Int,
+        @Query("firstItem") firstItem: String?,
+        @Query("lastItem") lastItem: String?,
+    ): Call<HitHistoryListResponse>
 
     @GET("/v6/apk/detail")
     fun getAppInfo(

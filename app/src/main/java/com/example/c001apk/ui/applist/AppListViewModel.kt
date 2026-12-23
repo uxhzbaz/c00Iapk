@@ -51,6 +51,9 @@ class AppListViewModel @Inject constructor(
                 .getInstalledApplications(PackageManager.GET_SHARED_LIBRARY_FILES)
             val newItems = ArrayList<AppItem>()
             val updateCheckJsonObject = JSONObject()
+            // 自定义限制上传：只有用户显式勾选（白名单内）的应用才参与更新检查上传。
+            // 白名单为空 = 不上传任何安装列表信息。
+            val whitelist = PrefManager.uploadAppWhitelist
 
             appList.forEach { info ->
                 if (((info.flags and ApplicationInfo.FLAG_SYSTEM) != ApplicationInfo.FLAG_SYSTEM)) {
@@ -63,10 +66,14 @@ class AppListViewModel @Inject constructor(
                         lastUpdateTime = packageInfo.lastUpdateTime
                     }
 
+                    // 本地「应用」列表照常展示全部非系统应用（不上传）
                     if (appItem.packageName != "com.example.c001apk")
                         newItems.add(appItem)
 
-                    if (info.packageName != "com.example.c001apk")
+                    // 上传载荷只收白名单内的应用
+                    if (info.packageName != "com.example.c001apk"
+                        && info.packageName in whitelist
+                    )
                         updateCheckJsonObject.put(
                             info.packageName,
                             "0,${packageInfo.longVersionCodeCompat},${Utils.getInstalledAppMd5(info)}"
@@ -76,7 +83,8 @@ class AppListViewModel @Inject constructor(
 
             isEnd = true
             items.postValue(newItems.sortedByDescending { it.lastUpdateTime })
-            if (PrefManager.isCheckUpdate)
+            // 开关开启且白名单非空才发起上传
+            if (PrefManager.isCheckUpdate && updateCheckJsonObject.length() > 0)
                 fetchAppsUpdate(updateCheckJsonObject.toString().getBase64(false))
             loadingState.postValue(LoadingState.LoadingDone)
         }

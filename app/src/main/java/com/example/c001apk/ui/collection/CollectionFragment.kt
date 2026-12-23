@@ -4,7 +4,10 @@ import android.os.Bundle
 import android.view.View
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
+import com.example.c001apk.R
 import com.example.c001apk.ui.base.BasePagerFragment
+import com.example.c001apk.ui.history.HistoryActivity
+import com.example.c001apk.util.IntentUtil
 import dagger.hilt.android.AndroidEntryPoint
 
 @AndroidEntryPoint
@@ -46,6 +49,19 @@ class CollectionFragment : BasePagerFragment() {
         super.initBar()
         binding.collapsingToolbar.isTitleEnabled = false
         binding.toolBar.title = title.ifEmpty { "我的收藏单" }
+
+        // 收藏单根页保留「本地收藏」入口（我的页九宫格首格已让位给「我的装备」）
+        if (id.isNullOrEmpty()) {
+            binding.toolBar.inflateMenu(R.menu.collection_local_menu)
+            binding.toolBar.setOnMenuItemClickListener {
+                if (it.itemId == R.id.localFavorite) {
+                    IntentUtil.startActivity<HistoryActivity>(requireContext()) {
+                        putExtra("type", "favorite")
+                    }
+                    true
+                } else false
+            }
+        }
     }
 
     override fun onBackClick() {

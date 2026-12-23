@@ -92,10 +92,15 @@
             android:key="showEmoji"
             android:title="@string/show_emoji" />
         <rikka.material.preference.MaterialSwitchPreference
-            android:defaultValue="true"
+            android:defaultValue="false"
             android:icon="@drawable/outline_system_update_24"
             android:key="isCheckUpdate"
+            android:summary="@string/check_apps_update_summary"
             android:title="@string/check_apps_update" />
+        <Preference
+            android:icon="@drawable/ic_dev_mode"
+            android:key="uploadAppList"
+            android:title="@string/upload_app_list" />
     </PreferenceCategory>
 
     <PreferenceCategory android:title="@string/others">

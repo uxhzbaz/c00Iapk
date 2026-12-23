@@ -28,10 +28,8 @@ import net.mikaelzero.mojito.view.sketch.core.datasource.DataSource;
 import net.mikaelzero.mojito.view.sketch.core.decode.BitmapDecodeResult;
 import net.mikaelzero.mojito.view.sketch.core.decode.DecodeException;
 import net.mikaelzero.mojito.view.sketch.core.decode.DecodeResult;
-import net.mikaelzero.mojito.view.sketch.core.decode.GifDecodeResult;
 import net.mikaelzero.mojito.view.sketch.core.decode.ImageAttrs;
 import net.mikaelzero.mojito.view.sketch.core.decode.ProcessedImageCache;
-import net.mikaelzero.mojito.view.sketch.core.drawable.SketchGifDrawable;
 import net.mikaelzero.mojito.view.sketch.core.uri.GetDataSourceException;
 import net.mikaelzero.mojito.view.sketch.core.uri.UriModel;
 import net.mikaelzero.mojito.view.sketch.core.util.SketchUtils;
@@ -218,31 +216,6 @@ public class LoadRequest extends FreeRideDownloadRequest {
 
             loadResult = new LoadResult(bitmap, decodeResult);
             loadCompleted();
-        } else if (decodeResult instanceof GifDecodeResult) {
-            SketchGifDrawable gifDrawable = ((GifDecodeResult) decodeResult).getGifDrawable();
-
-            if (gifDrawable.isRecycled()) {
-                SLog.e(getLogName(), "Decode failed because gif drawable recycled. gifInfo: %s. %s. %s",
-                        gifDrawable.getInfo(), getThreadName(), getKey());
-                doError(ErrorCause.GIF_DRAWABLE_RECYCLED);
-                return;
-            }
-
-            if (SLog.isLoggable(SLog.LEVEL_DEBUG | SLog.TYPE_FLOW)) {
-                SLog.d(getLogName(), "Decode gif success. gifInfo: %s. %s. %s", gifDrawable.getInfo(), getThreadName(), getKey());
-            }
-
-            if (isCanceled()) {
-                gifDrawable.recycle();
-
-                if (SLog.isLoggable(SLog.LEVEL_DEBUG | SLog.TYPE_FLOW)) {
-                    SLog.d(getLogName(), "Request end after decode. %s. %s", getThreadName(), getKey());
-                }
-                return;
-            }
-
-            loadResult = new LoadResult(gifDrawable, decodeResult);
-            loadCompleted();
         } else {
             SLog.e(getLogName(), "Unknown DecodeResult type. %S. %s. %s", decodeResult.getClass().getName(), getThreadName(), getKey());
             doError(ErrorCause.DECODE_UNKNOWN_RESULT_TYPE);
@@ -258,8 +231,6 @@ public class LoadRequest extends FreeRideDownloadRequest {
         if (isCanceled()) {
             if (loadResult != null && loadResult.getBitmap() != null) {
                 BitmapPoolUtils.freeBitmapToPool(loadResult.getBitmap(), getConfiguration().getBitmapPool());
-            } else if (loadResult != null && loadResult.getGifDrawable() != null) {
-                loadResult.getGifDrawable().recycle();
             }
 
             if (SLog.isLoggable(SLog.LEVEL_DEBUG | SLog.TYPE_FLOW)) {

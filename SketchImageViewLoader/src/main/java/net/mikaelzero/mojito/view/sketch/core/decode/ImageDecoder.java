@@ -62,7 +62,6 @@ public class ImageDecoder {
         resultProcessorList = new LinkedList<>();
 
         decodeHelperList.add(new ProcessedCacheDecodeHelper());
-        decodeHelperList.add(new GifDecodeHelper());
         decodeHelperList.add(new ThumbnailModeDecodeHelper());
         decodeHelperList.add(new NormalDecodeHelper());
 

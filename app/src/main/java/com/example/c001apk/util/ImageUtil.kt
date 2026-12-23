@@ -44,6 +44,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import net.mikaelzero.mojito.Mojito
+import net.mikaelzero.mojito.MojitoView
 import net.mikaelzero.mojito.ext.mojito
 import net.mikaelzero.mojito.impl.DefaultPercentProgress
 import net.mikaelzero.mojito.impl.DefaultTargetFragmentCover
@@ -243,6 +244,7 @@ object ImageUtil {
                 originList.add(it.http2https)
             thumbList.add(it.http2https)
         }
+        var viewerActivity: FragmentActivity? = null
         Mojito.start(imageView.context) {
             urls(thumbList, originList)
             position(position)
@@ -275,16 +277,23 @@ object ImageUtil {
                     }
                 }
 
+                override fun onShowFinish(mojitoView: MojitoView, showImmediately: Boolean) {
+                    viewerActivity = mojitoView.context as? FragmentActivity
+                    viewerActivity?.let { LivePhotoOverlay.show(it, originList[position]) }
+                }
+
                 override fun onMojitoViewFinish(pagePosition: Int) {
                     nineGridView.getImageViews().forEach {
                         it.isVisible = true
                     }
+                    viewerActivity?.let { LivePhotoOverlay.hide(it) }
                 }
 
                 override fun onViewPageSelected(position: Int) {
                     nineGridView.getImageViews().forEachIndexed { index, imageView ->
                         imageView.isVisible = position != index
                     }
+                    viewerActivity?.let { LivePhotoOverlay.show(it, originList[position]) }
                 }
 
                 override fun onLongClick(
@@ -315,6 +324,7 @@ object ImageUtil {
             thumbList.add("${it.http2https}.s.jpg")
             originList.add(it.http2https)
         }
+        var viewerActivity: FragmentActivity? = null
         Mojito.start(context) {
             urls(thumbList, originList)
             when (PrefManager.imageQuality) {
@@ -338,6 +348,19 @@ object ImageUtil {
                 setIndicator(CircleIndexIndicator())
             }
             setOnMojitoListener(object : SimpleMojitoViewCallback() {
+                override fun onShowFinish(mojitoView: MojitoView, showImmediately: Boolean) {
+                    viewerActivity = mojitoView.context as? FragmentActivity
+                    viewerActivity?.let { LivePhotoOverlay.show(it, originList[0]) }
+                }
+
+                override fun onViewPageSelected(position: Int) {
+                    viewerActivity?.let { LivePhotoOverlay.show(it, originList[position]) }
+                }
+
+                override fun onMojitoViewFinish(pagePosition: Int) {
+                    viewerActivity?.let { LivePhotoOverlay.hide(it) }
+                }
+
                 override fun onLongClick(
                     fragmentActivity: FragmentActivity?,
                     view: View,
@@ -359,11 +382,21 @@ object ImageUtil {
         imageView: ImageView,
         url: String
     ) {
+        var viewerActivity: FragmentActivity? = null
         imageView.mojito(url.http2https) {
             progressLoader {
                 DefaultPercentProgress()
             }
             setOnMojitoListener(object : SimpleMojitoViewCallback() {
+                override fun onShowFinish(mojitoView: MojitoView, showImmediately: Boolean) {
+                    viewerActivity = mojitoView.context as? FragmentActivity
+                    viewerActivity?.let { LivePhotoOverlay.show(it, url.http2https) }
+                }
+
+                override fun onMojitoViewFinish(pagePosition: Int) {
+                    viewerActivity?.let { LivePhotoOverlay.hide(it) }
+                }
+
                 override fun onLongClick(
                     fragmentActivity: FragmentActivity?,
                     view: View,

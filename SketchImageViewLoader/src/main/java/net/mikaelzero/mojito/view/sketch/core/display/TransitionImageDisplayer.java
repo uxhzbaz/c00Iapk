@@ -25,7 +25,6 @@ import androidx.annotation.NonNull;
 
 import net.mikaelzero.mojito.view.sketch.core.SketchView;
 import net.mikaelzero.mojito.view.sketch.core.drawable.SketchDrawable;
-import net.mikaelzero.mojito.view.sketch.core.drawable.SketchGifDrawable;
 import net.mikaelzero.mojito.view.sketch.core.drawable.SketchLoadingDrawable;
 import net.mikaelzero.mojito.view.sketch.core.drawable.SketchTransitionDrawable;
 import net.mikaelzero.mojito.view.sketch.core.util.SketchUtils;
@@ -67,27 +66,22 @@ public class TransitionImageDisplayer implements ImageDisplayer {
 
     @Override
     public void display(@NonNull SketchView sketchView, @NonNull Drawable newDrawable) {
-        if (newDrawable instanceof SketchGifDrawable) {
-            sketchView.clearAnimation();
+        Drawable oldDrawable = SketchUtils.getLastDrawable(sketchView.getDrawable());
+        if (oldDrawable == null) {
+            oldDrawable = new ColorDrawable(Color.TRANSPARENT);
+        }
+
+        if (oldDrawable instanceof SketchDrawable
+                && !(oldDrawable instanceof SketchLoadingDrawable)
+                && newDrawable instanceof SketchDrawable
+                && ((SketchDrawable) oldDrawable).getKey().equals(((SketchDrawable) newDrawable).getKey())) {
             sketchView.setImageDrawable(newDrawable);
         } else {
-            Drawable oldDrawable = SketchUtils.getLastDrawable(sketchView.getDrawable());
-            if (oldDrawable == null) {
-                oldDrawable = new ColorDrawable(Color.TRANSPARENT);
-            }
-
-            if (oldDrawable instanceof SketchDrawable
-                    && !(oldDrawable instanceof SketchLoadingDrawable)
-                    && newDrawable instanceof SketchDrawable
-                    && ((SketchDrawable) oldDrawable).getKey().equals(((SketchDrawable) newDrawable).getKey())) {
-                sketchView.setImageDrawable(newDrawable);
-            } else {
-                TransitionDrawable transitionDrawable = new SketchTransitionDrawable(oldDrawable, newDrawable);
-                sketchView.clearAnimation();
-                sketchView.setImageDrawable(transitionDrawable);
-                transitionDrawable.setCrossFadeEnabled(!disableCrossFade);
-                transitionDrawable.startTransition(duration);
-            }
+            TransitionDrawable transitionDrawable = new SketchTransitionDrawable(oldDrawable, newDrawable);
+            sketchView.clearAnimation();
+            sketchView.setImageDrawable(transitionDrawable);
+            transitionDrawable.setCrossFadeEnabled(!disableCrossFade);
+            transitionDrawable.startTransition(duration);
         }
     }
 

@@ -178,8 +178,16 @@ object PrefManager {
         set(value) = pref.edit().putBoolean("isColorFilter", value).apply()
 
     var isCheckUpdate: Boolean
-        get() = pref.getBoolean("isCheckUpdate", true)
+        get() = pref.getBoolean("isCheckUpdate", false)
         set(value) = pref.edit().putBoolean("isCheckUpdate", value).apply()
+
+    /**
+     * 允许上传给酷安做「应用更新检查」的应用包名白名单。
+     * 默认空集 = 不上传任何安装列表信息；只有用户显式勾选的应用才会被包含。
+     */
+    var uploadAppWhitelist: Set<String>
+        get() = pref.getStringSet("uploadAppWhitelist", emptySet()) ?: emptySet()
+        set(value) = pref.edit().putStringSet("uploadAppWhitelist", value).apply()
 
     var recentIds: String
         get() = pref.getString("recentIds", "")!!

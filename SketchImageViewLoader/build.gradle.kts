@@ -70,8 +70,9 @@ dependencies {
     implementation(libs.androidx.appcompat)
     implementation(libs.androidx.core.ktx)
     implementation(libs.okhttp)
-    implementation(libs.sketch.gif)
     implementation(libs.androidx.exifinterface)
+    // GIF 纯 Java 解码（替代 sketch-gif / libpl_droidsonroids_gif.so）
+    implementation(libs.glide)
     implementation(project(":mojito"))
 }
 

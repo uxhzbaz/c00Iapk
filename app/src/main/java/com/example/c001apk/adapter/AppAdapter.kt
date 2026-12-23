@@ -27,6 +27,7 @@ import com.example.c001apk.databinding.ItemRecentHistoryBinding
 import com.example.c001apk.databinding.ItemSearchApkBinding
 import com.example.c001apk.databinding.ItemSearchTopicBinding
 import com.example.c001apk.databinding.ItemSearchUserBinding
+import com.example.c001apk.databinding.ItemUserNodeRatingBinding
 import com.example.c001apk.logic.model.HomeFeedResponse
 import com.example.c001apk.logic.model.Like
 import com.example.c001apk.util.DateUtils
@@ -472,6 +473,17 @@ class AppAdapter(
         }
     }
 
+    // 用户主页「点评」tab 的 nodeRating 实体
+    class NodeRatingViewHolder(
+        val binding: ItemUserNodeRatingBinding,
+        val listener: ItemListener
+    ) : BaseViewHolder<ViewDataBinding>(binding) {
+        override fun bind(data: HomeFeedResponse.Data) {
+            binding.setVariable(BR.data, data)
+            binding.setVariable(BR.listener, listener)
+        }
+    }
+
     override fun onCreateViewHolder(
         parent: ViewGroup,
         viewType: Int
@@ -619,6 +631,15 @@ class AppAdapter(
                 )
             }
 
+            21 -> {
+                NodeRatingViewHolder(
+                    ItemUserNodeRatingBinding.inflate(
+                        LayoutInflater.from(parent.context), parent,
+                        false
+                    ), listener
+                )
+            }
+
             else -> throw IllegalArgumentException("viewType error: $viewType")
         }
     }
@@ -724,6 +745,9 @@ class AppAdapter(
             "collection" -> 11
 
             "recentHistory" -> 12
+
+            // 用户主页「点评」tab 的评分实体
+            "nodeRating" -> 21
 
             else -> 7
         }

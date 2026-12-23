@@ -23,14 +23,11 @@ import androidx.annotation.Nullable;
 
 import net.mikaelzero.mojito.view.sketch.core.decode.DecodeResult;
 import net.mikaelzero.mojito.view.sketch.core.decode.ImageAttrs;
-import net.mikaelzero.mojito.view.sketch.core.drawable.SketchGifDrawable;
 
 @SuppressWarnings("WeakerAccess")
 public class LoadResult {
     @Nullable
     private Bitmap bitmap;
-    @Nullable
-    private SketchGifDrawable gifDrawable;
     @NonNull
     private ImageFrom imageFrom;
     @NonNull
@@ -43,21 +40,9 @@ public class LoadResult {
         this.imageFrom = decodeResult.getImageFrom();
     }
 
-    public LoadResult(@NonNull SketchGifDrawable gifDrawable, @NonNull DecodeResult decodeResult) {
-        this.gifDrawable = gifDrawable;
-
-        this.imageAttrs = decodeResult.getImageAttrs();
-        this.imageFrom = decodeResult.getImageFrom();
-    }
-
     @Nullable
     public Bitmap getBitmap() {
         return bitmap;
-    }
-
-    @Nullable
-    public SketchGifDrawable getGifDrawable() {
-        return gifDrawable;
     }
 
     @NonNull

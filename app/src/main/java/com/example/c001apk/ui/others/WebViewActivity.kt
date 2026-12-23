@@ -52,6 +52,12 @@ class WebViewActivity : BaseActivity<ActivityWebViewBinding>() {
 
     private val link: String? by lazy { intent.getStringExtra("url") }
     private val isLogin: Boolean by lazy { intent.getBooleanExtra("isLogin", false) }
+
+    /**
+     * 可选的「编辑」目标地址。传入后工具栏右上角出现一个编辑按钮，
+     * 点击即在当前 WebView 里加载该地址（例：我的装备页 → 编辑装备页）。
+     */
+    private val editUrl: String? by lazy { intent.getStringExtra("editUrl") }
     private var webView: WebView? = null
     private val loginLog = StringBuilder()
 
@@ -147,16 +153,12 @@ class WebViewActivity : BaseActivity<ActivityWebViewBinding>() {
                 }
             }
             CookieManager.getInstance().apply {
+                setAcceptCookie(true)
                 setAcceptThirdPartyCookies(webView, true)
-                removeAllCookies { }
-                if (PrefManager.isLogin) {
-                    setCookie("m.coolapk.com", "DID=${PrefManager.SZLMID}")
-                    setCookie("m.coolapk.com", "forward=https://www.coolapk.com")
-                    setCookie("m.coolapk.com", "displayVersion=v14")
-                    setCookie("m.coolapk.com", "uid=${PrefManager.uid}")
-                    setCookie("m.coolapk.com", "username=${PrefManager.username}")
-                    setCookie("m.coolapk.com", "token=${PrefManager.token}")
-                }
+                // 登录调试流程从干净 cookie 开始，避免旧登录态干扰
+                if (isLogin) removeAllCookies { }
+                // 跨子域（m/www/api 等）注入登录态 cookie；具体逻辑见 applyCoolapkCookies
+                if (PrefManager.isLogin) applyCoolapkCookies(url)
                 flush()
                 if (isLogin) {
                     appendLog(
@@ -217,6 +219,17 @@ class WebViewActivity : BaseActivity<ActivityWebViewBinding>() {
                     }
                 }
                 webViewClient = object : WebViewClient() {
+                    /**
+                     * 每次跳页都重注入登录态 cookie，
+                     * 覆盖从 m.coolapk.com 跳转到 www / api 等子域时丢失登录态的情况。
+                     */
+                    override fun onPageStarted(
+                        view: WebView?, url: String?, favicon: android.graphics.Bitmap?
+                    ) {
+                        super.onPageStarted(view, url, favicon)
+                        if (url != null && PrefManager.isLogin) applyCoolapkCookies(url)
+                    }
+
                     override fun shouldOverrideUrlLoading(
                         webView: WebView?, request: WebResourceRequest?
                     ): Boolean {
@@ -398,19 +411,69 @@ class WebViewActivity : BaseActivity<ActivityWebViewBinding>() {
                         binding.toolBar.title = title
                     }
                 }
-                loadUrl(url, mutableMapOf("X-Requested-With" to "com.coolapk.market"))
+                // 注意：这里**不能**带 X-Requested-With: com.coolapk.market。
+                // 酷安 H5（m.coolapk.com）用它判定 ajax 请求，带上后整页会返回 JSON 片段
+                // （实测 myDevice / editProductOwner / report 等页面都是如此），WebView 只能显示原始 JSON。
+                loadUrl(url)
+            }
+        }
+    }
+
+    /**
+     * 判断 url 是否命中 coolapk 主域（含所有子域）。
+     * 用于决定是否需要注入登录态 cookie。
+     */
+    private fun isCoolapkHost(url: String): Boolean {
+        val host = runCatching { Uri.parse(url).host?.lowercase() }.getOrNull() ?: return false
+        return host == "coolapk.com" || host.endsWith(".coolapk.com")
+    }
+
+    /**
+     * 把登录态 cookie 写入 WebView 的 CookieManager。
+     * - 当目标 host 是 coolapk 子域时生效；
+     * - 同时写到当前 host 与 .coolapk.com 域，使 cookie 在所有子域之间共享，
+     *   解决从 m.coolapk.com 跳到 www / api 等子域后显示未登录的问题。
+     */
+    private fun applyCoolapkCookies(url: String) {
+        if (!isCoolapkHost(url)) return
+        val cookieManager = CookieManager.getInstance()
+        val host = Uri.parse(url).host?.lowercase() ?: return
+        val cookies = listOf(
+            "DID=${PrefManager.SZLMID}",
+            "forward=https://www.coolapk.com",
+            "displayVersion=v14",
+            "uid=${PrefManager.uid}",
+            "username=${PrefManager.username}",
+            "token=${PrefManager.token}",
+        )
+        cookies.forEach { value ->
+            // 写到当前 host，确保该子域请求能立刻带上 cookie
+            cookieManager.setCookie(url, "$value; path=/")
+            // 再以 .coolapk.com 域写一份，覆盖之后跳转到其它子域的场景
+            if (host != "m.coolapk.com") {
+                cookieManager.setCookie(
+                    "https://m.coolapk.com/",
+                    "$value; domain=.coolapk.com; path=/"
+                )
             }
         }
     }
 
     override fun onCreateOptionsMenu(menu: Menu?): Boolean {
         menuInflater.inflate(R.menu.webview_menu, menu)
+        // 只有显式传了 editUrl 的页面（如「我的装备」）才显示右上角编辑按钮
+        menu?.findItem(R.id.editDevice)?.isVisible = editUrl != null
         return true
     }
 
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
         when (item.itemId) {
             android.R.id.home -> finish()
+
+            R.id.editDevice -> editUrl?.let { url ->
+                applyCoolapkCookies(url)
+                webView?.loadUrl(url)
+            }
 
             R.id.refresh -> webView?.reload()
 
