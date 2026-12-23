@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+
+    <com.google.android.material.imageview.ShapeableImageView
+        android:id="@+id/logo"
+        android:layout_width="56dp"
+        android:layout_height="56dp"
+        android:background="@color/cover"
+        android:scaleType="centerCrop"
+        app:shapeAppearance="@style/textScrollImgRadius"
+        tools:src="@tools:sample/avatars" />
+
+    
+
+    
+
+    
+
+    
+
+    
+
