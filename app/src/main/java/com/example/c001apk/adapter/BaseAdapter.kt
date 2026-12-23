@@ -31,6 +31,8 @@ class HomeFeedDiffCallback : DiffUtil.ItemCallback<HomeFeedResponse.Data>() {
             || oldItem.entityTemplate == "iconMiniGridCard" && newItem.entityTemplate == "iconMiniGridCard"
         )
             oldItem == newItem
+        else if (oldItem.entityTemplate == "productConfigList" && newItem.entityTemplate == "productConfigList")
+            oldItem.configRows == newItem.configRows
         else oldItem.lastupdate == newItem.lastupdate && oldItem.likenum == newItem.likenum && oldItem.isFollow == newItem.isFollow
     }
 
