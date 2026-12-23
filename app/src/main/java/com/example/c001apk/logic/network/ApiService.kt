@@ -195,6 +195,21 @@ interface ApiService {
         @Query("page") page: Int
     ): Call<HomeFeedResponse>
 
+    @GET("/v6/page/dataList")
+    fun getDataListRaw(
+        @Query("url") url: String,
+        @Query("title") title: String,
+        @Query("subTitle") subTitle: String?,
+        @Query("lastItem") lastItem: String?,
+        @Query("page") page: Int
+    ): Call<ResponseBody>
+
+    @GET("/v6/product/detail")
+    fun getProductDetailRaw(@Query("id") id: String): Call<ResponseBody>
+
+    @GET("/v6/product/getVersionList")
+    fun getProductVersionListRaw(@Query("product_id") productId: String): Call<ResponseBody>
+
     @GET("/v6/dyhArticle/list")
     fun getDyhDetail(
         @Query("dyhId") dyhId: String,
