@@ -175,6 +175,12 @@ fun setGridView(
                 urlList.addAll(picArr.map { "$it.s.jpg" })
             setUrlList(urlList)
         }
+    } else if (!pic.isNullOrEmpty()) {
+        imageView.isVisible = true
+        val imageLp = ImageUtil.getImageLp(pic)
+        imageView.imgWidth = imageLp.first
+        imageView.imgHeight = imageLp.second
+        imageView.setUrlList(listOf("$pic.s.jpg"))
     } else {
         imageView.isVisible = false
     }

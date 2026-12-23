@@ -75,7 +75,7 @@ class CollectionContentViewModel @AssistedInject constructor(
                             if (isRefreshing) collectionList.clear()
                             if (isRefreshing || isLoadMore) {
                                 data.data.forEach {
-                                    if (it.entityType in listOf("collection", "feed"))
+                                    if (it.entityType in listOf("collection", "feed", "picture"))
                                         collectionList.add(it)
                                 }
                             }

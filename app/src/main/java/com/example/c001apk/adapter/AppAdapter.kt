@@ -732,6 +732,8 @@ class AppAdapter(
                 else -> 2
             }
 
+            "picture" -> 2
+
             "contacts" -> 6
             "user" -> 6
 

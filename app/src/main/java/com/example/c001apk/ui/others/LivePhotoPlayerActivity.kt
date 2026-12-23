@@ -1,8 +1,13 @@
 package com.example.c001apk.ui.others
 
+import android.annotation.SuppressLint
 import android.graphics.Color
 import android.os.Bundle
 import android.view.Gravity
+import android.view.GestureDetector
+import android.view.MotionEvent
+import android.view.ScaleGestureDetector
+import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.ProgressBar
@@ -28,6 +33,14 @@ class LivePhotoPlayerActivity : AppCompatActivity() {
 
     private var videoView: VideoView? = null
 
+    private var scale = 1f
+    private var transX = 0f
+    private var transY = 0f
+
+    private lateinit var scaleDetector: ScaleGestureDetector
+    private lateinit var gestureDetector: GestureDetector
+
+    @SuppressLint("ClickableViewAccessibility")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
@@ -52,6 +65,8 @@ class LivePhotoPlayerActivity : AppCompatActivity() {
                 FrameLayout.LayoutParams.MATCH_PARENT,
                 Gravity.CENTER
             )
+            pivotX = 0f
+            pivotY = 0f
             setOnPreparedListener { mp ->
                 mp.isLooping = true
                 start()
@@ -60,7 +75,6 @@ class LivePhotoPlayerActivity : AppCompatActivity() {
                 Toast.makeText(this@LivePhotoPlayerActivity, "实况视频播放失败($what/$extra)", Toast.LENGTH_SHORT).show()
                 true
             }
-            setOnClickListener { finish() }
         }
         root.addView(videoView)
 
@@ -74,7 +88,7 @@ class LivePhotoPlayerActivity : AppCompatActivity() {
         root.addView(progress)
 
         val hint = TextView(this).apply {
-            text = "实况照片 · 点击关闭"
+            text = "实况照片 · 双指缩放 · 单击关闭"
             setTextColor(Color.parseColor("#B3FFFFFF"))
             textSize = 12f
             layoutParams = FrameLayout.LayoutParams(
@@ -85,14 +99,64 @@ class LivePhotoPlayerActivity : AppCompatActivity() {
         }
         root.addView(hint)
 
-        root.setOnClickListener { finish() }
+        scaleDetector = ScaleGestureDetector(this, object : ScaleGestureDetector.SimpleOnScaleGestureListener() {
+            override fun onScale(detector: ScaleGestureDetector): Boolean {
+                val prev = scale
+                scale = (scale * detector.scaleFactor).coerceIn(1f, 5f)
+                val ratio = scale / prev
+                transX = detector.focusX - (detector.focusX - transX) * ratio
+                transY = detector.focusY - (detector.focusY - transY) * ratio
+                applyTransform()
+                return true
+            }
+        })
+
+        gestureDetector = GestureDetector(this, object : GestureDetector.SimpleOnGestureListener() {
+            override fun onSingleTapConfirmed(e: MotionEvent): Boolean {
+                if (scale > 1f) {
+                    resetZoom()
+                } else {
+                    finish()
+                }
+                return true
+            }
+
+            override fun onDoubleTap(e: MotionEvent): Boolean {
+                if (scale > 1f) {
+                    resetZoom()
+                } else {
+                    val prev = scale
+                    scale = 2.5f
+                    val ratio = scale / prev
+                    transX = e.x - (e.x - transX) * ratio
+                    transY = e.y - (e.y - transY) * ratio
+                    applyTransform()
+                }
+                return true
+            }
+
+            override fun onScroll(e1: MotionEvent?, e2: MotionEvent, distanceX: Float, distanceY: Float): Boolean {
+                if (scaleDetector.isInProgress || scale <= 1f) return false
+                transX -= distanceX
+                transY -= distanceY
+                applyTransform()
+                return true
+            }
+        })
+
+        root.setOnTouchListener { _, event ->
+            scaleDetector.onTouchEvent(event)
+            gestureDetector.onTouchEvent(event)
+            true
+        }
+
         setContentView(root)
 
         lifecycleScope.launch {
             val videoUrl = withContext(Dispatchers.IO) {
                 networkRepo.getLivePhotoVideoUrl(LivePhotoUtils.resolverPicUrl(picUrl), liveId)
             }
-            progress.visibility = android.view.View.GONE
+            progress.visibility = View.GONE
             if (videoUrl.isNullOrEmpty()) {
                 Toast.makeText(this@LivePhotoPlayerActivity, "未能解析实况视频地址", Toast.LENGTH_SHORT).show()
                 finish()
@@ -100,6 +164,32 @@ class LivePhotoPlayerActivity : AppCompatActivity() {
             }
             videoView?.setVideoPath(videoUrl)
         }
+    }
+
+    private fun resetZoom() {
+        scale = 1f
+        transX = 0f
+        transY = 0f
+        applyTransform()
+    }
+
+    private fun applyTransform() {
+        val v = videoView ?: return
+        if (scale <= 1f) {
+            transX = 0f
+            transY = 0f
+        } else {
+            val w = v.width.toFloat()
+            val h = v.height.toFloat()
+            if (w > 0 && h > 0) {
+                transX = transX.coerceIn(w * (1 - scale), 0f)
+                transY = transY.coerceIn(h * (1 - scale), 0f)
+            }
+        }
+        v.scaleX = scale
+        v.scaleY = scale
+        v.translationX = transX
+        v.translationY = transY
     }
 
     override fun onDestroy() {

@@ -10,29 +10,50 @@ import android.widget.TextView
 import androidx.fragment.app.FragmentActivity
 import com.example.c001apk.R
 import com.example.c001apk.ui.others.LivePhotoPlayerActivity
+import java.util.Collections
+import java.util.WeakHashMap
 
 object LivePhotoOverlay {
 
     private const val TAG = "live_photo_chip"
 
+    private val autoPlayed = Collections.newSetFromMap(WeakHashMap<FragmentActivity, Boolean>())
+
     fun show(activity: FragmentActivity, originUrl: String, liveId: String?) {
-        hide(activity)
+        removeChip(activity)
         if (!LivePhotoUtils.isLivePhotoUrl(originUrl) || liveId.isNullOrEmpty()) return
-        attachChip(activity, originUrl, liveId)
+        val chip = attachChip(activity, originUrl, liveId)
+        if (autoPlayed.add(activity)) {
+            chip.postDelayed({
+                if (chip.isAttachedToWindow && !activity.isFinishing && !activity.isDestroyed) {
+                    openPlayer(activity, originUrl, liveId)
+                }
+            }, 250)
+        }
     }
 
     fun hide(activity: FragmentActivity) {
+        removeChip(activity)
+        autoPlayed.remove(activity)
+    }
+
+    private fun openPlayer(activity: FragmentActivity, picUrl: String, liveId: String) {
+        IntentUtil.startActivity<LivePhotoPlayerActivity>(activity) {
+            putExtra("picUrl", picUrl)
+            putExtra("liveId", liveId)
+        }
+    }
+
+    private fun removeChip(activity: FragmentActivity) {
         content(activity)?.findViewWithTag<View>(TAG)?.let {
             (it.parent as? ViewGroup)?.removeView(it)
         }
     }
 
     @SuppressLint("SetTextI18n")
-    private fun attachChip(activity: FragmentActivity, picUrl: String, liveId: String) {
-        val container = content(activity) ?: return
-        container.findViewWithTag<View>(TAG)?.let {
-            (it.parent as? ViewGroup)?.removeView(it)
-        }
+    private fun attachChip(activity: FragmentActivity, picUrl: String, liveId: String): TextView {
+        val container = content(activity) ?: return TextView(activity)
+        removeChip(activity)
         val chip = TextView(activity).apply {
             tag = TAG
             text = "实况"
@@ -48,14 +69,10 @@ object LivePhotoOverlay {
                 rightMargin = 20.dp
                 bottomMargin = 48.dp
             }
-            setOnClickListener {
-                IntentUtil.startActivity<LivePhotoPlayerActivity>(activity) {
-                    putExtra("picUrl", picUrl)
-                    putExtra("liveId", liveId)
-                }
-            }
+            setOnClickListener { openPlayer(activity, picUrl, liveId) }
         }
         container.addView(chip)
+        return chip
     }
 
     private fun content(activity: FragmentActivity): FrameLayout? =
