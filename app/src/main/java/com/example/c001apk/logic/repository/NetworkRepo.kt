@@ -170,6 +170,10 @@ class NetworkRepo @Inject constructor(
         Result.success(apiService.postReply(data, id, type).await())
     }
 
+    suspend fun getFeedUserList(path: String, id: String, page: Int) = fire {
+        Result.success(apiService.getFeedUserList(path, id, page).await())
+    }
+
     suspend fun getDataList(
         url: String, title: String, subTitle: String?, lastItem: String?, page: Int
     ) = fire {
