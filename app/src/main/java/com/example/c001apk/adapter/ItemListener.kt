@@ -106,6 +106,10 @@ interface ItemListener {
     }
 
     fun onViewTopic(view: View, type: String?, title: String?, url: String?, id: String?) {
+        if (id.isNullOrEmpty() && !url.isNullOrEmpty()) {
+            openLink(view.context, url, title)
+            return
+        }
         IntentUtil.startActivity<TopicActivity>(view.context) {
             putExtra("type", type)
             putExtra("title", title)
