@@ -384,7 +384,7 @@ class AppAdapter(
         val binding: ItemProductListCardBinding,
         val listener: ItemListener
     ) :
-        BaseViewHolder(binding) {
+        BaseViewHolder<ViewDataBinding>(binding) {
         override fun bind(data: HomeFeedResponse.Data) {
             binding.title.text = data.title
             binding.header.setOnClickListener {
@@ -407,7 +407,7 @@ class AppAdapter(
     override fun onCreateViewHolder(
         parent: ViewGroup,
         viewType: Int
-    ): BaseViewHolder {
+    ): BaseViewHolder<ViewDataBinding> {
         return when (viewType) {
 
             0 -> {
