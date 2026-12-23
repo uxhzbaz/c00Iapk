@@ -46,6 +46,7 @@ class TopicContentViewModel @AssistedInject constructor(
     }
 
     override fun fetchData() {
+        if (url.startsWith("#/")) url = "/page?url=" + url.removePrefix("#")
         viewModelScope.launch(Dispatchers.IO) {
             networkRepo.getDataList(url, title, "", lastItem, page)
                 .onStart {
@@ -71,14 +72,20 @@ class TopicContentViewModel @AssistedInject constructor(
                             if (isRefreshing)
                                 dataListList.clear()
                             if (isRefreshing || isLoadMore) {
-                                data.data.forEach {
-                                    if (it.entityType in listOf("feed", "topic", "product", "user"))
-                                        if (!blackListRepo.checkUid(it.userInfo?.uid.toString())
-                                            && !blackListRepo.checkTopic(
-                                                it.tags + it.ttitle + it.relationRows?.getOrNull(0)?.title
+                                data.data.forEach { raw ->
+                                    val item =
+                                        if (raw.entityType in listOf(
+                                                "feed", "topic", "product", "user",
+                                                "contacts", "feed_reply", "apk", "collection"
                                             )
+                                        ) raw
+                                        else raw.copy(entityType = "product")
+                                    if (!blackListRepo.checkUid(item.userInfo?.uid.toString())
+                                        && !blackListRepo.checkTopic(
+                                            item.tags + item.ttitle + item.relationRows?.getOrNull(0)?.title
                                         )
-                                            dataListList.add(it)
+                                    )
+                                        dataListList.add(item)
                                 }
                             }
                             page++
