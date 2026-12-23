@@ -3,6 +3,7 @@ package com.example.c001apk.adapter
 import android.annotation.SuppressLint
 import android.view.LayoutInflater
 import android.view.ViewGroup
+import android.widget.LinearLayout
 import androidx.appcompat.widget.PopupMenu
 import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.core.view.isVisible
@@ -20,6 +21,7 @@ import com.example.c001apk.databinding.ItemHomeIconMiniScrollCardBinding
 import com.example.c001apk.databinding.ItemHomeImageCarouselCardBinding
 import com.example.c001apk.databinding.ItemHomeImageSquareScrollCardBinding
 import com.example.c001apk.databinding.ItemHomeImageTextScrollCardBinding
+import com.example.c001apk.databinding.ItemProductConfigListBinding
 import com.example.c001apk.databinding.ItemProductListCardBinding
 import com.example.c001apk.databinding.ItemRecentHistoryBinding
 import com.example.c001apk.databinding.ItemSearchApkBinding
@@ -380,6 +382,72 @@ class AppAdapter(
         }
     }
 
+    class ProductConfigListViewHolder(
+        val binding: ItemProductConfigListBinding,
+        val listener: ItemListener
+    ) :
+        BaseViewHolder<ViewDataBinding>(binding) {
+
+        @SuppressLint("SetTextI18n")
+        override fun bind(data: HomeFeedResponse.Data) {
+            binding.title.text = data.title
+            binding.subTitle.isVisible = !data.subTitle.isNullOrEmpty()
+            binding.subTitle.text = data.subTitle ?: ""
+            binding.subTitle.setOnClickListener {
+                listener.onOpenLink(it, data.url, data.title)
+            }
+
+            binding.rowsLayout.removeAllViews()
+            val context = binding.root.context
+            data.configRows?.forEach { row ->
+                val rowLayout = LinearLayout(context).apply {
+                    layoutParams = LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT
+                    )
+                    gravity = android.view.Gravity.CENTER_VERTICAL
+                    orientation = LinearLayout.HORIZONTAL
+                    setPadding(0, 6.dp, 0, 6.dp)
+                }
+                val title = android.widget.TextView(context).apply {
+                    layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+                    textSize = 14f
+                    maxLines = 1
+                    ellipsize = android.text.TextUtils.TruncateAt.END
+                    text = row.title
+                }
+                val price = android.widget.TextView(context).apply {
+                    layoutParams = LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.WRAP_CONTENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT
+                    )
+                    textSize = 14f
+                    setTextColor(
+                        MaterialColors.getColor(context, com.google.android.material.R.attr.colorPrimary, 0)
+                    )
+                    text = row.price?.let { "¥$it" }.orEmpty()
+                }
+                val params = android.widget.TextView(context).apply {
+                    layoutParams = LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.WRAP_CONTENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT
+                    ).apply { marginStart = 12.dp }
+                    setBackgroundResource(R.drawable.shape_outline_btn)
+                    setPadding(12.dp, 3.dp, 12.dp, 3.dp)
+                    textSize = 12f
+                    text = "参数"
+                    setOnClickListener {
+                        listener.onOpenLink(it, row.url, row.title)
+                    }
+                }
+                rowLayout.addView(title)
+                rowLayout.addView(price)
+                rowLayout.addView(params)
+                binding.rowsLayout.addView(rowLayout)
+            }
+        }
+    }
+
     class ProductListCardViewHolder(
         val binding: ItemProductListCardBinding,
         val listener: ItemListener
@@ -533,6 +601,15 @@ class AppAdapter(
                 )
             }
 
+            15 -> {
+                ProductConfigListViewHolder(
+                    ItemProductConfigListBinding.inflate(
+                        LayoutInflater.from(parent.context), parent,
+                        false
+                    ), listener
+                )
+            }
+
             16 -> {
                 ProductListCardViewHolder(
                     ItemProductListCardBinding.inflate(
@@ -617,6 +694,8 @@ class AppAdapter(
                     "refreshCard" -> 5
 
                     "imageSquareScrollCard" -> 13
+
+                    "productConfigList" -> 15
 
                     "listCard" ->
                         if (currentList[position].entities?.firstOrNull()?.entityType == "product")
