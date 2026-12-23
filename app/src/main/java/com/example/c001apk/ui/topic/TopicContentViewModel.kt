@@ -202,14 +202,17 @@ class TopicContentViewModel @AssistedInject constructor(
                         }
                     }
                 }
-                val sections = dataList.value.orEmpty().filter { it.entityType == "card" }
+                val sections = dataList.value.orEmpty()
                 if (sections.isNotEmpty()) {
                     append("\n\n———— 分区入口 ————")
-                    sections.forEach { card ->
-                        append("\n· ").append(card.title.orEmpty())
-                        card.url?.takeIf { it.isNotBlank() }?.let { append("\n   ").append(it) }
-                        card.entities?.forEach { child ->
-                            append("\n   ").append(child.title).append("  ").append(child.url)
+                    sections.forEachIndexed { index, item ->
+                        append("\n").append(index + 1).append(". [").append(item.entityType).append("] ")
+                            .append(item.title.orEmpty())
+                        append("\n   url=").append(item.url.orEmpty())
+                        append("  id=").append(item.id.orEmpty())
+                        append("  entityId=").append(item.entityId.orEmpty())
+                        item.entities?.forEach { child ->
+                            append("\n   - ").append(child.title).append("  ").append(child.url)
                         }
                     }
                 }
