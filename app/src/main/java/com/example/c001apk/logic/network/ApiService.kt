@@ -176,6 +176,13 @@ interface ApiService {
         @Query("type") type: String
     ): Call<PostReplyResponse>
 
+    @GET
+    fun getFeedUserList(
+        @Url path: String,
+        @Query("id") id: String,
+        @Query("page") page: Int,
+    ): Call<HomeFeedResponse>
+
     @GET("/v6/page/dataList")
     fun getDataList(
         @Query("url") url: String,
