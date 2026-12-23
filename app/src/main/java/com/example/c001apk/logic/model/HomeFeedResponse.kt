@@ -267,8 +267,12 @@ data class HomeFeedResponse(
         val id: String?,
         val entityType: String?,
         @SerializedName("alias_title") val aliasTitle: String?,
-        val userInfo: UserInfo
+        val userInfo: UserInfo,
+        @SerializedName("price_min") val priceMin: String? = null,
+        @SerializedName("star_average_score") val starAverageScore: String? = null,
+        @SerializedName("config_name") val configName: String? = null,
+        val productSpecs: List? = null,
+        val productRatingSpecs: Map<String, String>? = null
     ) : Parcelable
 
 }
-
