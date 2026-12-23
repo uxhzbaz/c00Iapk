@@ -116,6 +116,11 @@ object NetWorkUtil {
                 putExtra("url", replace.replace("#/page?url=", "").replace("/page?url=", ""))
                 putExtra("title", title)
             }
+        } else if (replace.startsWith("#/")) {
+            IntentUtil.startActivity<CarouselActivity>(context) {
+                putExtra("url", "/page?url=/" + replace.removePrefix("#/"))
+                putExtra("title", title)
+            }
         } else if (replace.startsWith("image.coolapk.com")) {
             ImageUtil.startBigImgViewSimple(context, url.http2https)
         } else if (url.startsWith("https://") || url.startsWith("http://")) {
