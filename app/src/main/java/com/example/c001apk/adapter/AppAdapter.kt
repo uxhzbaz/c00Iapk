@@ -20,6 +20,7 @@ import com.example.c001apk.databinding.ItemHomeIconMiniScrollCardBinding
 import com.example.c001apk.databinding.ItemHomeImageCarouselCardBinding
 import com.example.c001apk.databinding.ItemHomeImageSquareScrollCardBinding
 import com.example.c001apk.databinding.ItemHomeImageTextScrollCardBinding
+import com.example.c001apk.databinding.ItemProductListCardBinding
 import com.example.c001apk.databinding.ItemRecentHistoryBinding
 import com.example.c001apk.databinding.ItemSearchApkBinding
 import com.example.c001apk.databinding.ItemSearchTopicBinding
@@ -379,10 +380,34 @@ class AppAdapter(
         }
     }
 
+    class ProductListCardViewHolder(
+        val binding: ItemProductListCardBinding,
+        val listener: ItemListener
+    ) :
+        BaseViewHolder(binding) {
+        override fun bind(data: HomeFeedResponse.Data) {
+            binding.title.text = data.title
+            binding.header.setOnClickListener {
+                listener.onOpenLink(it, data.url, data.title)
+            }
+            binding.recyclerView.apply {
+                isNestedScrollingEnabled = false
+                layoutManager = LinearLayoutManager(context).also {
+                    it.orientation = LinearLayoutManager.HORIZONTAL
+                }
+                adapter = ProductSelectAdapter(listener).also {
+                    it.submitList(data.entities.orEmpty())
+                }
+                if (itemDecorationCount == 0)
+                    addItemDecoration(LinearItemDecoration1(5.dp))
+            }
+        }
+    }
+
     override fun onCreateViewHolder(
         parent: ViewGroup,
         viewType: Int
-    ): BaseViewHolder<ViewDataBinding> {
+    ): BaseViewHolder {
         return when (viewType) {
 
             0 -> {
@@ -508,6 +533,15 @@ class AppAdapter(
                 )
             }
 
+            16 -> {
+                ProductListCardViewHolder(
+                    ItemProductListCardBinding.inflate(
+                        LayoutInflater.from(parent.context), parent,
+                        false
+                    ), listener
+                )
+            }
+
             else -> throw IllegalArgumentException("viewType error: $viewType")
         }
     }
@@ -583,6 +617,11 @@ class AppAdapter(
                     "refreshCard" -> 5
 
                     "imageSquareScrollCard" -> 13
+
+                    "listCard" ->
+                        if (currentList[position].entities?.firstOrNull()?.entityType == "product")
+                            16
+                        else 7
 
                     else -> 7
                 }
