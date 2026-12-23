@@ -77,6 +77,8 @@ class MessageFragment : BaseFragment<FragmentMessageBinding>() {
     private fun initLogin() {
         binding.isLogin = isLogin
         if (isLogin) {
+            binding.avatar.setOnClickListener { openProfile() }
+            binding.name.setOnClickListener { openProfile() }
             viewModel.messCountList.value = true
             if (viewModel.initLogin) {
                 viewModel.initLogin = false
@@ -288,11 +290,21 @@ class MessageFragment : BaseFragment<FragmentMessageBinding>() {
         }
     }
 
+    private fun openProfile() {
+        if (!PrefManager.isLogin || PrefManager.uid.isEmpty()) return
+        IntentUtil.startActivity<com.example.c001apk.ui.user.UserActivity>(requireContext()) {
+            putExtra("id", PrefManager.uid)
+        }
+    }
+
     private fun initMenu() {
         binding.toolBar.apply {
             inflateMenu(R.menu.list_search_menu)
             inflateMenu(R.menu.message_menu)
             val actionView = menu.findItem(R.id.accountActions).actionView
+            actionView?.findViewById<View>(R.id.btnSettings)?.setOnClickListener {
+                (activity as? MainActivity)?.openSettings()
+            }
             actionView?.findViewById<View>(R.id.btnSwitchAccount)?.setOnClickListener { showSwitchAccountDialog() }
             actionView?.findViewById<View>(R.id.btnLogout)?.setOnClickListener { showLogoutDialog() }
             val si = menu.findItem(R.id.lsearch)
