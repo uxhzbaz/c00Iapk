@@ -53,12 +53,16 @@ class TopicContentViewModel @AssistedInject constructor(
     val paramText = MutableLiveData<Event<String>>()
 
     private val isParamTab: Boolean =
-        url.contains("/product/feedList") && url.contains("type=main")
+        title.contains("参数") || url.contains("type=main")
 
     private val productId: String =
         url.substringAfter("id=", "").substringBefore("&").substringBefore("#")
 
     private var paramLoaded = false
+
+    private val allowTypes: List<String> =
+        if (isParamTab) listOf("feed", "topic", "product", "user", "card")
+        else listOf("feed", "topic", "product", "user")
 
     override fun fetchData() {
         loadList()
@@ -95,7 +99,7 @@ class TopicContentViewModel @AssistedInject constructor(
                                 dataListList.clear()
                             if (isRefreshing || isLoadMore) {
                                 data.data.forEach {
-                                    if (it.entityType in listOf("feed", "topic", "product", "user"))
+                                    if (it.entityType in allowTypes)
                                         if (!blackListRepo.checkUid(it.userInfo?.uid.toString())
                                             && !blackListRepo.checkTopic(
                                                 it.tags + it.ttitle + it.relationRows?.getOrNull(0)?.title
@@ -135,11 +139,25 @@ class TopicContentViewModel @AssistedInject constructor(
     }
 
     private fun loadParamTable() {
-        if (productId.isEmpty()) return
+        if (productId.isEmpty()) {
+            toastText.postValue(Event("参数页缺少产品 ID"))
+            return
+        }
         viewModelScope.launch(Dispatchers.IO) {
-            val response = networkRepo.getProductLayout(productId).first().getOrNull() ?: return@launch
+            val response = networkRepo.getProductLayout(productId).first().getOrNull()
+            if (response == null) {
+                toastText.postValue(Event("产品详情加载失败"))
+                return@launch
+            }
+            if (!response.message.isNullOrEmpty()) {
+                toastText.postValue(Event(response.message.orEmpty()))
+                return@launch
+            }
             val rows = response.data?.configRows.orEmpty()
-            if (rows.isEmpty()) return@launch
+            if (rows.isEmpty()) {
+                toastText.postValue(Event("该产品暂无公开配置"))
+                return@launch
+            }
             val entries = rows.map { row ->
                 val data = row.config_data?.takeIf { it.isNotBlank() } ?: row.id?.let { configId ->
                     val detail = networkRepo.getProductConfig(configId).first().getOrNull().orEmpty()
@@ -150,17 +168,18 @@ class TopicContentViewModel @AssistedInject constructor(
                 row to data
             }
             val text = buildString {
-                entries.forEachIndexed { index, entry ->
+                append("版本配置与参考价")
+                entries.forEach { entry ->
                     val row = entry.first
-                    if (index > 0) append("\n\n")
-                    append(row.title.orEmpty().ifEmpty { "配置 ${index + 1}" })
+                    append("\n\n· ").append(row.title.orEmpty().ifEmpty { "未命名配置" })
+                    val price = row.price.orEmpty()
+                    if (price.isNotBlank()) append("   ¥").append(price)
                     val meta = listOf(
-                        row.price?.takeIf { it.isNotBlank() }?.let { "参考价 ¥$it" }.orEmpty(),
                         row.release_time?.takeIf { it.isNotBlank() }?.let { "发布于 $it" }.orEmpty(),
                         row.cpu.orEmpty(),
                         row.ram.orEmpty()
                     ).filter { it.isNotEmpty() }
-                    if (meta.isNotEmpty()) append("\n").append(meta.joinToString(" · "))
+                    if (meta.isNotEmpty()) append("\n  ").append(meta.joinToString(" · "))
                     parseConfigData(entry.second).forEach { group ->
                         append("\n\n【").append(group.first).append("】")
                         group.second.forEach { field ->
