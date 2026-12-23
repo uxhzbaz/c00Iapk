@@ -33,17 +33,33 @@
             android:src="@drawable/ic_account" />
     </LinearLayout>
 
-    <ImageButton
-    android:id="@+id/btnLogout"
-    android:layout_width="wrap_content"
-    android:layout_height="0dp"
-    android:layout_gravity="end"
-    android:layout_marginTop="9dp"
-    android:layout_weight="1"
-    android:background="?attr/selectableItemBackgroundBorderless"
-    android:contentDescription="@string/logout"
-    android:padding="2dp"
-    android:scaleType="centerInside"
-    android:src="@drawable/ic_logout" />
+    <LinearLayout
+        android:layout_width="wrap_content"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:layout_marginTop="9dp"
+        android:orientation="horizontal"
+        android:gravity="center">
+
+        <ImageButton
+            android:id="@+id/btnSettings"
+            android:layout_width="wrap_content"
+            android:layout_height="match_parent"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/tab_setting"
+            android:padding="2dp"
+            android:scaleType="centerInside"
+            android:src="@drawable/ic_setting_outline" />
+
+        <ImageButton
+            android:id="@+id/btnLogout"
+            android:layout_width="wrap_content"
+            android:layout_height="match_parent"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/logout"
+            android:padding="2dp"
+            android:scaleType="centerInside"
+            android:src="@drawable/ic_logout" />
+    </LinearLayout>
 
 </LinearLayout>
