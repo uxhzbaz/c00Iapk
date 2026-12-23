@@ -1,5 +1,6 @@
 package com.example.c001apk.ui.topic
 
+import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -12,12 +13,16 @@ import com.example.c001apk.logic.repository.BlackListRepo
 import com.example.c001apk.logic.repository.HistoryFavoriteRepo
 import com.example.c001apk.logic.repository.NetworkRepo
 import com.example.c001apk.ui.base.BaseAppViewModel
+import com.example.c001apk.util.Event
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.launch
+import org.json.JSONArray
+import org.json.JSONObject
 
 class TopicContentViewModel @AssistedInject constructor(
     @Assisted("url") var url: String,
@@ -45,8 +50,19 @@ class TopicContentViewModel @AssistedInject constructor(
         }
     }
 
+    val paramText = MutableLiveData<Event<String>>()
+
+    private val isParamTab: Boolean =
+        url.contains("/product/feedList") && url.contains("type=main")
+
+    private val productId: String =
+        url.substringAfter("id=", "").substringBefore("&").substringBefore("#")
+
     override fun fetchData() {
-        if (url.startsWith("#/")) url = "/page?url=" + url.removePrefix("#")
+        if (isParamTab) {
+            fetchParamTable()
+            return
+        }
         viewModelScope.launch(Dispatchers.IO) {
             networkRepo.getDataList(url, title, "", lastItem, page)
                 .onStart {
@@ -72,20 +88,14 @@ class TopicContentViewModel @AssistedInject constructor(
                             if (isRefreshing)
                                 dataListList.clear()
                             if (isRefreshing || isLoadMore) {
-                                data.data.forEach { raw ->
-                                    val item =
-                                        if (raw.entityType in listOf(
-                                                "feed", "topic", "product", "user",
-                                                "contacts", "feed_reply", "apk", "collection"
+                                data.data.forEach {
+                                    if (it.entityType in listOf("feed", "topic", "product", "user"))
+                                        if (!blackListRepo.checkUid(it.userInfo?.uid.toString())
+                                            && !blackListRepo.checkTopic(
+                                                it.tags + it.ttitle + it.relationRows?.getOrNull(0)?.title
                                             )
-                                        ) raw
-                                        else raw.copy(entityType = "product")
-                                    if (!blackListRepo.checkUid(item.userInfo?.uid.toString())
-                                        && !blackListRepo.checkTopic(
-                                            item.tags + item.ttitle + item.relationRows?.getOrNull(0)?.title
                                         )
-                                    )
-                                        dataListList.add(item)
+                                            dataListList.add(it)
                                 }
                             }
                             page++
@@ -118,5 +128,88 @@ class TopicContentViewModel @AssistedInject constructor(
         }
     }
 
+    private fun fetchParamTable() {
+        if (productId.isEmpty()) {
+            loadingState.postValue(LoadingState.LoadingFailed(LOADING_FAILED))
+            toastText.postValue(Event("参数页缺少产品 ID"))
+            return
+        }
+        viewModelScope.launch(Dispatchers.IO) {
+            val response = networkRepo.getProductLayout(productId).first().getOrNull()
+            if (response == null) {
+                loadingState.postValue(LoadingState.LoadingFailed(LOADING_FAILED))
+                return@launch
+            }
+            if (!response.message.isNullOrEmpty()) {
+                loadingState.postValue(LoadingState.LoadingError(response.message.orEmpty()))
+                return@launch
+            }
+            val rows = response.data?.configRows.orEmpty()
+            if (rows.isEmpty()) {
+                loadingState.postValue(LoadingState.LoadingFailed(LOADING_EMPTY))
+                toastText.postValue(Event("该产品暂无公开配置"))
+                return@launch
+            }
+            val entries = rows.map { row ->
+                val data = row.config_data?.takeIf { it.isNotBlank() } ?: row.id?.let { configId ->
+                    val detail = networkRepo.getProductConfig(configId).first().getOrNull().orEmpty()
+                    runCatching {
+                        JSONObject(detail).optJSONObject("data")?.optString("config_data").orEmpty()
+                    }.getOrDefault("")
+                }.orEmpty()
+                row to data
+            }
+            val text = buildString {
+                entries.forEachIndexed { index, entry ->
+                    val row = entry.first
+                    if (index > 0) append("\n\n")
+                    append(row.title.orEmpty().ifEmpty { "配置 ${index + 1}" })
+                    val meta = listOf(
+                        row.price?.takeIf { it.isNotBlank() }?.let { "参考价 ¥$it" }.orEmpty(),
+                        row.release_time?.takeIf { it.isNotBlank() }?.let { "发布于 $it" }.orEmpty(),
+                        row.cpu.orEmpty(),
+                        row.ram.orEmpty()
+                    ).filter { it.isNotEmpty() }
+                    if (meta.isNotEmpty()) append("\n").append(meta.joinToString(" · "))
+                    parseConfigData(entry.second).forEach { group ->
+                        append("\n\n【").append(group.first).append("】")
+                        group.second.forEach { field ->
+                            append("\n").append(field.first).append("：").append(field.second)
+                        }
+                    }
+                }
+            }
+            loadingState.postValue(LoadingState.LoadingDone)
+            paramText.postValue(Event(text))
+        }
+    }
+
+    private fun parseConfigData(raw: String?): List<Pair<String, List<Pair<String, String>>>> {
+        val groups = ArrayList<Pair<String, List<Pair<String, String>>>>()
+        val json = raw?.takeIf { it.isNotBlank() } ?: return groups
+        runCatching {
+            val root = JSONObject(json)
+            root.keys().forEach { group ->
+                val obj = root.optJSONObject(group) ?: return@forEach
+                val fields = ArrayList<Pair<String, String>>()
+                obj.keys().forEach { key ->
+                    val value = obj.opt(key)
+                    val text = when (value) {
+                        null, JSONObject.NULL -> ""
+                        is JSONArray -> (0 until value.length()).mapNotNull { i ->
+                            value.opt(i)?.toString()?.takeIf { it.isNotBlank() }
+                        }.joinToString("，")
+                        is JSONObject -> value.keys().asSequence().mapNotNull { k ->
+                            value.opt(k)?.toString()?.takeIf { it.isNotBlank() }?.let { "$k: $it" }
+                        }.joinToString("；")
+                        else -> value.toString()
+                    }
+                    if (text.isNotBlank()) fields.add(key to text)
+                }
+                if (fields.isNotEmpty()) groups.add(group to fields)
+            }
+        }
+        return groups
+    }
 
 }
