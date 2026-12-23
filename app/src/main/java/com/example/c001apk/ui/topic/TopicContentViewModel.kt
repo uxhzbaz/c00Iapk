@@ -58,11 +58,17 @@ class TopicContentViewModel @AssistedInject constructor(
     private val productId: String =
         url.substringAfter("id=", "").substringBefore("&").substringBefore("#")
 
+    private var paramLoaded = false
+
     override fun fetchData() {
-        if (isParamTab) {
-            fetchParamTable()
-            return
+        loadList()
+        if (isParamTab && !paramLoaded) {
+            paramLoaded = true
+            loadParamTable()
         }
+    }
+
+    private fun loadList() {
         viewModelScope.launch(Dispatchers.IO) {
             networkRepo.getDataList(url, title, "", lastItem, page)
                 .onStart {
@@ -128,28 +134,12 @@ class TopicContentViewModel @AssistedInject constructor(
         }
     }
 
-    private fun fetchParamTable() {
-        if (productId.isEmpty()) {
-            loadingState.postValue(LoadingState.LoadingFailed(LOADING_FAILED))
-            toastText.postValue(Event("参数页缺少产品 ID"))
-            return
-        }
+    private fun loadParamTable() {
+        if (productId.isEmpty()) return
         viewModelScope.launch(Dispatchers.IO) {
-            val response = networkRepo.getProductLayout(productId).first().getOrNull()
-            if (response == null) {
-                loadingState.postValue(LoadingState.LoadingFailed(LOADING_FAILED))
-                return@launch
-            }
-            if (!response.message.isNullOrEmpty()) {
-                loadingState.postValue(LoadingState.LoadingError(response.message.orEmpty()))
-                return@launch
-            }
+            val response = networkRepo.getProductLayout(productId).first().getOrNull() ?: return@launch
             val rows = response.data?.configRows.orEmpty()
-            if (rows.isEmpty()) {
-                loadingState.postValue(LoadingState.LoadingFailed(LOADING_EMPTY))
-                toastText.postValue(Event("该产品暂无公开配置"))
-                return@launch
-            }
+            if (rows.isEmpty()) return@launch
             val entries = rows.map { row ->
                 val data = row.config_data?.takeIf { it.isNotBlank() } ?: row.id?.let { configId ->
                     val detail = networkRepo.getProductConfig(configId).first().getOrNull().orEmpty()
@@ -179,8 +169,7 @@ class TopicContentViewModel @AssistedInject constructor(
                     }
                 }
             }
-            loadingState.postValue(LoadingState.LoadingDone)
-            paramText.postValue(Event(text))
+            if (text.isNotBlank()) paramText.postValue(Event(text))
         }
     }
 
