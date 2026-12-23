@@ -183,6 +183,9 @@ interface ApiService {
         @Query("page") page: Int,
     ): Call<HomeFeedResponse>
 
+    @GET("/v6/product/config")
+    fun getProductConfig(@Query("id") id: String): Call<ResponseBody>
+
     @GET("/v6/page/dataList")
     fun getDataList(
         @Query("url") url: String,
