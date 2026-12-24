@@ -8,6 +8,7 @@ import androidx.viewpager2.adapter.FragmentStateAdapter
 import com.example.c001apk.databinding.FragmentHomeBinding
 import com.example.c001apk.ui.applist.AppListFragment
 import com.example.c001apk.ui.base.BaseFragment
+import com.example.c001apk.ui.discover.DiscoverFragment
 import com.example.c001apk.ui.homefeed.HomeFeedFragment
 import com.example.c001apk.ui.hometopic.HomeTopicFragment
 import com.example.c001apk.ui.main.MainActivity
@@ -18,7 +19,6 @@ import com.google.android.material.tabs.TabLayout
 import com.google.android.material.tabs.TabLayout.Tab
 import com.google.android.material.tabs.TabLayoutMediator
 import dagger.hilt.android.AndroidEntryPoint
-
 
 @AndroidEntryPoint
 class HomeFragment : BaseFragment<FragmentHomeBinding>(), IOnTabClickContainer {
@@ -60,7 +60,7 @@ class HomeFragment : BaseFragment<FragmentHomeBinding>(), IOnTabClickContainer {
                 if (enableList.isEmpty()) {
                     viewModel.updateTab(viewModel.defaultList)
                 } else {
-                    initView(enableList)
+                    initView(if ("发现" in enableList) enableList else enableList + "发现")
                 }
             }
 
@@ -93,7 +93,7 @@ class HomeFragment : BaseFragment<FragmentHomeBinding>(), IOnTabClickContainer {
                     "话题" -> HomeTopicFragment.newInstance("topic")
                     "数码" -> HomeTopicFragment.newInstance("product")
                     "酷图" -> HomeFeedFragment.newInstance("coolPic")
-                    else -> throw IllegalArgumentException()
+                    else -> DiscoverFragment()
                 }
             }
 

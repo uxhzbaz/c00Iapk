@@ -15,7 +15,6 @@ import androidx.viewpager2.widget.ViewPager2
 import com.example.c001apk.R
 import com.example.c001apk.databinding.ActivityMainBinding
 import com.example.c001apk.ui.base.BaseActivity
-import com.example.c001apk.ui.discover.DiscoverFragment
 import com.example.c001apk.ui.home.HomeFragment
 import com.example.c001apk.ui.message.MessageFragment
 import com.example.c001apk.ui.publish.PublishActivity
@@ -59,12 +58,11 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), IOnBottomClickContaine
         binding.viewPager.apply {
             offscreenPageLimit = 2
             adapter = object : FragmentStateAdapter(this@MainActivity) {
-                override fun getItemCount() = 4
+                override fun getItemCount() = 3
                 override fun createFragment(position: Int): Fragment {
                     return when (position) {
                         0 -> HomeFragment()
-                        1 -> DiscoverFragment()
-                        2 -> MessageFragment()
+                        1 -> MessageFragment()
                         else -> SettingsFragment()
                     }
                 }
@@ -79,12 +77,11 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), IOnBottomClickContaine
             isUserInputEnabled = false
             fixViewPager2Insets(this)
             val startupTab = getSharedPreferences("app_settings", Context.MODE_PRIVATE)
-                .getInt("startup_tab", 0).coerceIn(0, 3)
+                .getInt("startup_tab", 0).coerceIn(0, 2)
             if (startupTab != 0) {
                 setCurrentItem(startupTab, false)
                 navView.selectedItemId = when (startupTab) {
-                    1 -> R.id.navigation_discover
-                    2 -> R.id.navigation_message
+                    1 -> R.id.navigation_message
                     else -> R.id.navigation_setting
                 }
             }
@@ -104,12 +101,8 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), IOnBottomClickContaine
                             binding.viewPager.setCurrentItem(0, true)
                     }
 
-                    R.id.navigation_discover -> {
-                        binding.viewPager.setCurrentItem(1, true)
-                    }
-
                     R.id.navigation_message -> {
-                        binding.viewPager.setCurrentItem(2, true)
+                        binding.viewPager.setCurrentItem(1, true)
                         if (CookieUtil.badge != 0) {
                             CookieUtil.badge = 0
                             navView.removeBadge(R.id.navigation_message)
@@ -117,7 +110,7 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), IOnBottomClickContaine
                     }
 
                     R.id.navigation_setting -> {
-                        binding.viewPager.setCurrentItem(3, true)
+                        binding.viewPager.setCurrentItem(2, true)
                     }
 
                 }
@@ -133,7 +126,7 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), IOnBottomClickContaine
 
     fun openSettings() {
         navView.selectedItemId = R.id.navigation_setting
-        binding.viewPager.setCurrentItem(3, true)
+        binding.viewPager.setCurrentItem(2, true)
     }
 
     private fun initObserve() {
@@ -217,7 +210,6 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), IOnBottomClickContaine
                 KeyEvent.KEYCODE_1 -> 0
                 KeyEvent.KEYCODE_2 -> 1
                 KeyEvent.KEYCODE_3 -> 2
-                KeyEvent.KEYCODE_4 -> 3
                 else -> -1
             }
             if (page >= 0) {

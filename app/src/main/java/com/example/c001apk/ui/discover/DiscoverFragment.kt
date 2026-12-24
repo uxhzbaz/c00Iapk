@@ -22,8 +22,7 @@ import com.example.c001apk.ui.publish.ContentManageActivity
 import com.example.c001apk.ui.publish.PublishActivity
 import com.example.c001apk.ui.collection.CollectionManageActivity
 import com.example.c001apk.ui.collection.MyContentActivity
-import com.example.c001apk.ui.account.AccountCenterActivity
-import com.example.c001apk.ui.web.WebAccessActivity
+import com.example.c001apk.ui.others.RecoveryFrequentActivity
 import com.example.c001apk.util.IntentUtil
 import com.example.c001apk.util.NetWorkUtil
 import com.google.android.material.card.MaterialCardView
@@ -88,12 +87,8 @@ class DiscoverFragment : Fragment() {
         root.addView(sectionTitle("内容专区"))
         root.addView(grid(
             listOf(
-                Entry("头条精选", "编辑精选动态") { openPage("#/feed/digestList", "头条精选") },
-                Entry("最新动态", "刚刚发布") { openPage("#/feed/newestList", "最新动态") },
                 Entry("评测专区", "数码测评与体验") { openPage("#/board/数码测评", "评测专区") },
-                Entry("点评广场", "产品与应用点评") { openPage("V16_RATINGSHOP", "点评广场") },
-                Entry("话题广场", "服务端话题栏目") { openPage("V11_VERTICAL_TOPIC", "话题广场") },
-                Entry("酷图精选", "摄影与壁纸") { openPage("V11_FIND_COOLPIC", "酷图精选") }
+                Entry("点评广场", "产品与应用点评") { openPage("V16_RATINGSHOP", "点评广场") }
             )
         ))
         root.addView(sectionTitle("应用与游戏"))
@@ -101,7 +96,6 @@ class DiscoverFragment : Fragment() {
             listOf(
                 Entry("应用中心", "排行、分类与新品") { openCatalog("apps") },
                 Entry("游戏中心", "排行、分类与游评") { openCatalog("games") },
-                Entry("开发者作品", "按开发者查找应用") { askDeveloper() },
                 Entry("游戏礼包", "领取与剩余数量") { openCatalog("gifts") }
             )
         ))
@@ -113,7 +107,7 @@ class DiscoverFragment : Fragment() {
                 Entry("活动与直播", "活动详情与直播预约") { openMarket("events") },
                 Entry("专辑与清单", "应用专辑与 AnyList") { openMarket("albums") },
                 Entry("二手市场", "闲置、品牌型号与同城") { openMarket("secondhand") },
-                Entry("酷回收", "型号回收估价") { openPage("#/erShou/recovery", "酷回收") }
+                Entry("酷回收", "型号回收估价") { openRecovery() }
             )
         ))
         root.addView(sectionTitle("发布与管理"))
@@ -140,17 +134,6 @@ class DiscoverFragment : Fragment() {
                 Entry("关注的论坛", "数码吧关注") { openMyContent("forums") },
                 Entry("关注的收藏单", "收藏单关注") { openMyContent("collections") },
                 Entry("最近联系人", "最近私信联系人") { openMyContent("contacts") }
-            )
-        ))
-        root.addView(sectionTitle("账号与设置"))
-        root.addView(grid(
-            listOf(
-                Entry("账号中心", "Cookie 导入与官方授权") { openAccount("account") },
-                Entry("通知中心", "通知与系统通知") { openAccount("notifications") },
-                Entry("下载管理", "系统下载队列") { openAccount("downloads") },
-                Entry("启动与快捷键", "启动页、侧边栏与快捷键") { openAccount("settings") },
-                Entry("诊断日志", "查看、导出与清理缓存") { openAccount("diagnostics") },
-                Entry("Web 访问", "本机或局域网只读访问") { openWeb() }
             )
         ))
         root.addView(sectionTitle("服务端发现频道"))
@@ -223,13 +206,9 @@ class DiscoverFragment : Fragment() {
         }
     }
 
-    private fun openWeb() {
-        IntentUtil.startActivity<WebAccessActivity>(requireContext()) {}
-    }
-
-    private fun openAccount(tab: String) {
-        IntentUtil.startActivity<AccountCenterActivity>(requireContext()) {
-            putExtra("tab", tab)
+    private fun openRecovery() {
+        IntentUtil.startActivity<RecoveryFrequentActivity>(requireContext()) {
+            putExtra("mode", "recovery")
         }
     }
 
@@ -266,22 +245,6 @@ class DiscoverFragment : Fragment() {
             putExtra("mode", mode)
             putExtra("developer", developer)
         }
-    }
-
-    private fun askDeveloper() {
-        val input = EditText(requireContext()).apply {
-            hint = "开发者名称"
-            setSingleLine()
-        }
-        MaterialAlertDialogBuilder(requireContext())
-            .setTitle("开发者作品")
-            .setView(input)
-            .setNegativeButton(android.R.string.cancel, null)
-            .setPositiveButton("查找") { _, _ ->
-                val name = input.text.toString().trim()
-                if (name.isNotEmpty()) openCatalog("developer", name)
-            }
-            .show()
     }
 
     private fun loadChannels() {

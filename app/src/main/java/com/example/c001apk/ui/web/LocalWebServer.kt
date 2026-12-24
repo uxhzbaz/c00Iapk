@@ -1,11 +1,9 @@
 package com.example.c001apk.ui.web
 
-import com.example.c001apk.logic.network.ApiService
-import com.example.c001apk.logic.network.ApiServiceCreator
-import com.example.c001apk.logic.network.ServiceType
-import com.example.c001apk.ui.discover.awaitCall
 import com.example.c001apk.util.PrefManager
-import kotlinx.coroutines.runBlocking
+import okhttp3.FormBody
+import okhttp3.OkHttpClient
+import okhttp3.Request
 import org.json.JSONObject
 import java.io.BufferedReader
 import java.io.InputStreamReader
@@ -14,6 +12,7 @@ import java.net.ServerSocket
 import java.net.Socket
 import java.net.URLDecoder
 import java.security.SecureRandom
+import java.util.concurrent.TimeUnit
 import kotlin.concurrent.thread
 
 object LocalWebServer {
@@ -33,7 +32,10 @@ object LocalWebServer {
         private set
 
     private var serverSocket: ServerSocket? = null
-    private val api by lazy { ApiServiceCreator.create<ApiService>(ServiceType.API_SERVICE) }
+    private val client = OkHttpClient.Builder()
+        .connectTimeout(15, TimeUnit.SECONDS)
+        .readTimeout(30, TimeUnit.SECONDS)
+        .build()
 
     fun start(lan: Boolean, requestedPort: Int = 8765): Boolean {
         if (running) return true
@@ -66,15 +68,33 @@ object LocalWebServer {
     }
 
     private fun handle(socket: Socket) {
-        socket.use { client ->
-            val reader = BufferedReader(InputStreamReader(client.getInputStream()))
+        socket.use { clientSocket ->
+            val reader = BufferedReader(InputStreamReader(clientSocket.getInputStream()))
             val requestLine = reader.readLine().orEmpty()
             val parts = requestLine.split(" ")
+            val method = parts.getOrNull(0).orEmpty()
             val target = parts.getOrNull(1).orEmpty()
             val path = target.substringBefore("?")
             val query = parseQuery(target.substringAfter("?", ""))
-            val provided = query["token"].orEmpty()
-            val authorized = token.isNotEmpty() && provided == token
+            var contentLength = 0
+            while (true) {
+                val line = reader.readLine() ?: break
+                if (line.isEmpty()) break
+                if (line.startsWith("Content-Length:", true)) {
+                    contentLength = line.substringAfter(":").trim().toIntOrNull() ?: 0
+                }
+            }
+            val bodyText = if (contentLength > 0) {
+                val buffer = CharArray(contentLength)
+                var read = 0
+                while (read < contentLength) {
+                    val count = reader.read(buffer, read, contentLength - read)
+                    if (count < 0) break
+                    read += count
+                }
+                String(buffer, 0, read)
+            } else ""
+            val authorized = token.isNotEmpty() && query["token"] == token
             val response = when {
                 !authorized -> 401 to html("需要访问令牌", "请在地址后加上 ?token=令牌")
                 path == "/" -> 200 to indexHtml()
@@ -82,9 +102,10 @@ object LocalWebServer {
                     .put("running", true)
                     .put("lan", lanEnabled)
                     .put("login", PrefManager.isLogin)
-                    .put("username", PrefManager.username)
+                    .put("username", decode(PrefManager.username))
+                    .put("uid", PrefManager.uid)
                     .toString()
-                path == "/api/feed" -> 200 to feedJson(query)
+                path == "/api/proxy" -> 200 to proxy(method, query, bodyText)
                 else -> 404 to html("未找到", path)
             }
             val body = response.second.toByteArray(Charsets.UTF_8)
@@ -98,7 +119,7 @@ object LocalWebServer {
                 append("X-Content-Type-Options: nosniff\r\n")
                 append("Connection: close\r\n\r\n")
             }
-            client.getOutputStream().apply {
+            clientSocket.getOutputStream().apply {
                 write(header.toByteArray(Charsets.UTF_8))
                 write(body)
                 flush()
@@ -106,15 +127,44 @@ object LocalWebServer {
         }
     }
 
-    private fun feedJson(query: Map<String, String>): String {
-        val url = query["url"].orEmpty().ifEmpty { "#/feed/digestList" }
-        val page = query["page"]?.toIntOrNull() ?: 1
+    private fun proxy(method: String, query: Map<String, String>, bodyText: String): String {
+        val apiPath = query["path"].orEmpty()
+        if (!apiPath.startsWith("/v6/")) {
+            return JSONObject().put("error", "只允许 /v6/ 接口").toString()
+        }
+        val params = query - "token" - "path"
+        val url = buildString {
+            append("https://api.coolapk.com").append(apiPath)
+            if (method != "POST" && params.isNotEmpty()) {
+                append("?")
+                append(params.entries.joinToString("&") {
+                    java.net.URLEncoder.encode(it.key, "UTF-8") + "=" +
+                        java.net.URLEncoder.encode(it.value, "UTF-8")
+                })
+            }
+        }
+        val builder = Request.Builder().url(url)
+            .header("User-Agent", PrefManager.USER_AGENT)
+            .header("X-App-Id", "com.coolapk.market")
+            .header("X-Requested-With", "XMLHttpRequest")
+        if (PrefManager.isLogin) {
+            builder.header(
+                "Cookie",
+                "uid=${PrefManager.uid}; username=${PrefManager.username}; token=${PrefManager.token}"
+            )
+        }
+        if (method == "POST") {
+            val form = FormBody.Builder()
+            parseQuery(bodyText).forEach { (key, value) -> form.add(key, value) }
+            params.forEach { (key, value) -> form.add(key, value) }
+            builder.post(form.build())
+        }
         return runCatching {
-            runBlocking {
-                api.getDataListRaw(url, "Web", "", null, page).awaitCall().string()
+            client.newCall(builder.build()).execute().use { response ->
+                response.body?.string().orEmpty()
             }
         }.getOrElse {
-            JSONObject().put("error", it.message ?: "读取失败").toString()
+            JSONObject().put("error", it.message ?: "请求失败").toString()
         }
     }
 
@@ -122,10 +172,12 @@ object LocalWebServer {
         if (text.isEmpty()) return emptyMap()
         return text.split("&").mapNotNull {
             val parts = it.split("=", limit = 2)
-            if (parts.size == 2) {
-                URLDecoder.decode(parts[0], "UTF-8") to URLDecoder.decode(parts[1], "UTF-8")
-            } else null
+            if (parts.size == 2) decode(parts[0]) to decode(parts[1]) else null
         }.toMap()
+    }
+
+    private fun decode(value: String): String {
+        return runCatching { URLDecoder.decode(value, "UTF-8") }.getOrDefault(value)
     }
 
     private fun indexHtml(): String {
@@ -134,23 +186,95 @@ object LocalWebServer {
             <meta name="viewport" content="width=device-width,initial-scale=1">
             <title>c001apk Web</title>
             <style>
+            :root{color-scheme:light dark}
             body{font-family:system-ui,sans-serif;margin:0;background:#f4f6f8;color:#17202a}
-            main{max-width:860px;margin:auto;padding:28px 18px}
-            .card{background:white;border-radius:28px;padding:22px;margin:14px 0}
-            button{border:0;border-radius:999px;padding:12px 20px;background:#0b6e4f;color:white}
-            pre{white-space:pre-wrap;word-break:break-word}
-            </style></head><body><main>
-            <h1>c001apk Web</h1>
-            <div class="card"><p>只读访问，不暴露账号 Cookie，不接受写入操作。</p>
-            <button onclick="loadFeed()">读取头条精选</button></div>
-            <div class="card"><pre id="out">等待读取</pre></div>
-            </main><script>
+            header{position:sticky;top:0;background:inherit;padding:14px 18px;z-index:2}
+            nav{display:flex;gap:8px;flex-wrap:wrap}
+            button{border:0;border-radius:999px;padding:10px 18px;background:#dce8e2;cursor:pointer}
+            button.on{background:#0b6e4f;color:#fff}
+            main{max-width:860px;margin:auto;padding:8px 18px 90px}
+            .card{background:#fff;border-radius:28px;padding:18px;margin:12px 0}
+            .sub{opacity:.65;font-size:13px}
+            img{max-width:100%;border-radius:20px}
+            input,textarea{width:100%;box-sizing:border-box;border-radius:20px;padding:12px;border:1px solid #ccc}
+            @media(prefers-color-scheme:dark){body{background:#101418;color:#e8ecef}.card{background:#1b2128}}
+            </style></head><body>
+            <header><h2>c001apk Web</h2><nav id="tabs"></nav>
+            <p><input id="kw" placeholder="搜索动态、应用、用户"></p></header>
+            <main><div id="out"></div></main>
+            <script>
             const token=new URLSearchParams(location.search).get('token')||'';
-            async function loadFeed(){
-              const out=document.getElementById('out');out.textContent='读取中';
-              const r=await fetch('/api/feed?token='+encodeURIComponent(token));
-              out.textContent=JSON.stringify(await r.json(),null,2);
+            const out=document.getElementById('out');
+            async function api(path,params={},method='GET',form=null){
+              const q=new URLSearchParams({token,path,...params});
+              const r=await fetch('/api/proxy?'+q,{method,body:form?new URLSearchParams(form):null});
+              return await r.json();
             }
+            function esc(s){return String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+            function rows(data){
+              const list=Array.isArray(data)?data:(data.data||[]);
+              const flat=[];
+              for(const it of list){ if(it.entities&&it.entityType==='card') flat.push(...it.entities); else flat.push(it); }
+              return flat;
+            }
+            function render(list){
+              out.innerHTML=list.map(it=>{
+                const u=it.userInfo||{};
+                const title=it.title||it.message_title||'';
+                const msg=it.message||it.description||it.subTitle||'';
+                const pic=(it.pic||it.logo||'').split(',')[0];
+                return '<div class="card">'+
+                (u.username?'<b>'+esc(u.username)+'</b> <span class="sub">Lv.'+esc(u.level??'')+'</span>':'')+
+                (title?'<h3>'+esc(title)+'</h3>':'')+'<p>'+esc(msg)+'</p>'+
+                (pic?'<img loading="lazy" src="'+esc(pic)+'">':'')+
+                (it.id?'<p><button onclick="likeFeed(\''+it.id+'\')">点赞</button> '+
+                '<button onclick="replies(\''+it.id+'\')">评论</button></p>':'')+'</div>';
+              }).join('')||'<div class="card">暂无数据</div>';
+            }
+            async function loadPage(url,title){
+              out.innerHTML='<div class="card">加载中</div>';
+              render(rows(await api('/v6/page/dataList',{url,title,page:1})));
+            }
+            async function likeFeed(id){await api('/v6/feed/like',{id},'POST');alert('已点赞')}
+            async function replies(id){
+              const d=await api('/v6/feed/replyList',{id,page:1,listType:'lastupdate_desc'});
+              render(rows(d));
+            }
+            async function search(){
+              const kw=document.getElementById('kw').value.trim(); if(!kw)return;
+              render(rows(await api('/v6/search',{type:'feed',searchType:'all',sort:'default',keyword:kw,page:1})));
+            }
+            document.getElementById('kw').addEventListener('keydown',e=>{if(e.key==='Enter')search()});
+            const pages=[
+              ['头条',()=>loadPage('#/feed/digestList','头条')],
+              ['关注',()=>loadPage('#/feed/followList','关注')],
+              ['热榜',()=>loadPage('#/feed/hotList','热榜')],
+              ['酷图',()=>loadPage('V11_FIND_COOLPIC','酷图')],
+              ['发现',()=>loadPage('#/feed/newestList','发现')],
+              ['应用',()=>loadPage('#/apk/list','应用')],
+              ['游戏',()=>loadPage('#/game/list','游戏')],
+              ['二手',()=>loadPage('#/erShou/list','二手')],
+              ['通知',async()=>render(rows(await api('/v6/notificationV18/list',{page:1})))],
+              ['收藏单',async()=>render(rows(await api('/v6/collection/list',{uid:'',showDefault:1,page:1})))],
+              ['发布',()=>{
+                out.innerHTML='<div class="card"><h3>发布动态</h3>'+
+                '<textarea id="msg" rows="5" placeholder="说点什么"></textarea>'+
+                '<p><button class="on" onclick="publish()">发布</button></p></div>';
+              }]
+            ];
+            async function publish(){
+              const message=document.getElementById('msg').value.trim(); if(!message)return;
+              const d=await api('/v6/feed/createFeed',{},'POST',{type:'feed',message});
+              alert(d.message||'已提交'); loadPage('#/feed/digestList','头条');
+            }
+            const tabs=document.getElementById('tabs');
+            pages.forEach(([name,fn],i)=>{
+              const b=document.createElement('button');b.textContent=name;
+              b.onclick=()=>{document.querySelectorAll('#tabs button').forEach(x=>x.classList.remove('on'));b.classList.add('on');fn()};
+              if(i===0)b.classList.add('on');
+              tabs.appendChild(b);
+            });
+            pages[0][1]();
             </script></body></html>
         """.trimIndent()
     }

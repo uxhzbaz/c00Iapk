@@ -37,7 +37,8 @@ class PublishActivity : BaseActivity<ActivityCloudHistoryBinding>() {
         "vote" to "投票",
         "question" to "提问",
         "answer" to "回答",
-        "forward" to "转发"
+        "forward" to "转发",
+        "coolpic" to "酷图"
     )
     private lateinit var typeSpinner: Spinner
     private lateinit var titleInput: EditText
@@ -294,6 +295,14 @@ class PublishActivity : BaseActivity<ActivityCloudHistoryBinding>() {
             "forward" -> {
                 form["type"] = "feed"
                 form["forwardid"] = targetInput.text.toString().trim()
+            }
+            "coolpic" -> {
+                if (picInput.text.toString().trim().isEmpty()) {
+                    makeToast("酷图需要填写图片链接")
+                    return
+                }
+                form["type"] = "feed"
+                form["feedType"] = "picture"
             }
             else -> {
                 form["type"] = "feed"

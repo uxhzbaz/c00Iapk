@@ -30,7 +30,8 @@ class HomeViewModel @Inject constructor(
             HomeMenu(3, "热榜", true),
             HomeMenu(4, "话题", true),
             HomeMenu(5, "数码", true),
-            HomeMenu(6, "酷图", true)
+            HomeMenu(6, "酷图", true),
+            HomeMenu(7, "发现", true)
         )
     }
 

@@ -25,6 +25,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import com.example.c001apk.util.WebDavManager
+import com.example.c001apk.ui.web.WebAccessActivity
+import com.example.c001apk.ui.discover.CatalogActivity
+import com.example.c001apk.ui.account.AccountCenterActivity
 import androidx.preference.Preference
 import androidx.preference.PreferenceDataStore
 import androidx.preference.PreferenceFragmentCompat
@@ -99,7 +102,7 @@ class SettingsPreferenceFragment : PreferenceFragmentCompat() {
         val recyclerView =
             super.onCreateRecyclerView(inflater, parent, savedInstanceState)
         recyclerView.apply {
-            //overScrollMode = RecyclerView.OVER_SCROLL_NEVER
+
             isVerticalScrollBarEnabled = false
 
             addOnScrollListener(object : RecyclerView.OnScrollListener() {
@@ -210,13 +213,51 @@ class SettingsPreferenceFragment : PreferenceFragmentCompat() {
             true
         }
 
+        findPreference<Preference>("developerWorks")?.setOnPreferenceClickListener {
+            val input = EditText(requireContext()).apply {
+                hint = "开发者名称"
+                setSingleLine()
+            }
+            MaterialAlertDialogBuilder(requireContext())
+                .setTitle("开发者作品")
+                .setView(input)
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton("查找") { _, _ ->
+                    val name = input.text.toString().trim()
+                    if (name.isNotEmpty()) {
+                        IntentUtil.startActivity<CatalogActivity>(requireContext()) {
+                            putExtra("mode", "developer")
+                            putExtra("developer", name)
+                        }
+                    }
+                }
+                .show()
+            true
+        }
+        listOf(
+            "accountCenter" to "account",
+            "notificationCenter" to "notifications",
+            "downloadManage" to "downloads",
+            "startupShortcuts" to "settings",
+            "diagnostics" to "diagnostics"
+        ).forEach { (key, tab) ->
+            findPreference<Preference>(key)?.setOnPreferenceClickListener {
+                IntentUtil.startActivity<AccountCenterActivity>(requireContext()) {
+                    putExtra("tab", tab)
+                }
+                true
+            }
+        }
+        findPreference<Preference>("webAccess")?.setOnPreferenceClickListener {
+            IntentUtil.startActivity<WebAccessActivity>(requireContext()) {}
+            true
+        }
         findPreference<Preference>("about")?.summary =
             "${BuildConfig.VERSION_NAME}(${BuildConfig.VERSION_CODE})"
         findPreference<Preference>("about")?.setOnPreferenceClickListener {
             IntentUtil.startActivity<AboutActivity>(requireContext()) {}
             true
         }
-
 
         findPreference<Preference>("params")?.setOnPreferenceClickListener {
             IntentUtil.startActivity<ParamsActivity>(requireContext()) {}
@@ -305,7 +346,6 @@ class SettingsPreferenceFragment : PreferenceFragmentCompat() {
             }
             true
         }
-
 
         findPreference<Preference>("clearCache")?.apply {
             summary = CacheDataManager.getTotalCacheSize(requireContext())
@@ -466,16 +506,11 @@ class SettingsPreferenceFragment : PreferenceFragmentCompat() {
 
     }
 
-    /** 「自定义上传应用列表」摘要：当前已允许上传的应用数 */
     private fun updateUploadAppListSummary(pref: Preference) {
         val n = PrefManager.uploadAppWhitelist.size
         pref.summary = if (n == 0) "未允许任何应用（不上传安装列表）" else "已允许 $n 个应用"
     }
 
-    /**
-     * 多选对话框：列出全部非系统应用，勾选哪些应用允许上传给酷安做更新检查。
-     * 默认全不勾 = 不上传任何安装列表信息。
-     */
     private fun showUploadAppListDialog(pref: Preference) {
         val ctx = requireContext()
         lifecycleScope.launch(Dispatchers.IO) {

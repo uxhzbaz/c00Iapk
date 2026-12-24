@@ -79,13 +79,19 @@ class RecoveryFrequentActivity : BaseActivity<ActivityCloudHistoryBinding>() {
         binding.recyclerView.layoutManager = LinearLayoutManager(this)
         binding.recyclerView.adapter = adapter
         binding.swipeRefresh.setOnRefreshListener {
-            if (mode == "recovery") showSearch() else loadFrequent()
+            if (mode == "recovery") search("手机") else loadFrequent()
         }
-        if (mode == "recovery") showSearch() else loadFrequent()
+        if (mode == "recovery") search("手机") else loadFrequent()
+    }
+
+    override fun onCreateOptionsMenu(menu: android.view.Menu): Boolean {
+        if (mode == "recovery") menu.add(0, 1, 0, "搜索型号")
+        return true
     }
 
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
         if (item.itemId == android.R.id.home) finish()
+        if (item.itemId == 1) showSearch()
         return true
     }
 

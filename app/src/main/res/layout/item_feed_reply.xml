@@ -68,7 +68,7 @@
                 android:ellipsize="end"
                 android:maxLines="1"
                 android:onClick="@{(view) -> listener.onViewUser(view, data.uid)}"
-                android:text="@{data.userInfo.username}"
+                android:text="@{data.userInfo.username + (data.userInfo.level == null ? `` : `  Lv.` + data.userInfo.level)}"
                 app:layout_constraintStart_toEndOf="@id/avatar"
                 app:layout_constraintTop_toTopOf="parent" />
 

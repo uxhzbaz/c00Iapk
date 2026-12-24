@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android">
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
 
     <PreferenceCategory android:title="@string/app_name">
         <Preference
@@ -103,7 +104,37 @@
             android:title="@string/upload_app_list" />
     </PreferenceCategory>
 
-    <PreferenceCategory android:title="@string/others">
+    <PreferenceCategory
+        android:title="@string/others"
+        app:initialExpandedChildrenCount="0">
+    <Preference
+        android:key="developerWorks"
+        android:title="开发者作品"
+        android:summary="按开发者查找应用" />
+    <Preference
+        android:key="accountCenter"
+        android:title="账号中心"
+        android:summary="Cookie 导入与官方授权" />
+    <Preference
+        android:key="notificationCenter"
+        android:title="通知中心"
+        android:summary="通知与系统通知" />
+    <Preference
+        android:key="downloadManage"
+        android:title="下载管理"
+        android:summary="系统下载队列" />
+    <Preference
+        android:key="webAccess"
+        android:title="Web 访问"
+        android:summary="本机或局域网访问" />
+    <Preference
+        android:key="startupShortcuts"
+        android:title="启动与快捷键"
+        android:summary="启动页、侧边栏与快捷键" />
+    <Preference
+        android:key="diagnostics"
+        android:title="诊断日志"
+        android:summary="查看、导出与清理缓存" />
     <Preference
         android:icon="@mipmap/ic_launcher"
         android:key="about"

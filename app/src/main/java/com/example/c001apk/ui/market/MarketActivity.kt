@@ -327,7 +327,7 @@ class MarketActivity : BaseActivity<ActivityCloudHistoryBinding>() {
                 } else emptyList()
                 else -> parseRows(
                     api.getDataListRaw(
-                        "V11_FIND_GOOD_GOODS_HOME", "二手市场", "", lastItem.ifEmpty { null }, currentPage
+                        "#/erShou/list", "二手市场", "", lastItem.ifEmpty { null }, currentPage
                     ).awaitCall().string()
                 )
             }

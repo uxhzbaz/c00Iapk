@@ -40,6 +40,7 @@ import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
+import java.net.URLDecoder
 
 class AccountCenterActivity : BaseActivity<ActivityCloudHistoryBinding>() {
 
@@ -121,7 +122,9 @@ class AccountCenterActivity : BaseActivity<ActivityCloudHistoryBinding>() {
     }
 
     private fun refresh() {
-        binding.toolBar.title = tabs.firstOrNull { it.first == tab }?.second ?: "账号与设置"
+        val titleText = tabs.firstOrNull { it.first == tab }?.second ?: "账号与设置"
+        binding.toolBar.title = titleText
+        supportActionBar?.title = titleText
         binding.swipeRefresh.isRefreshing = true
         when (tab) {
             "account" -> showAccount()
@@ -140,7 +143,7 @@ class AccountCenterActivity : BaseActivity<ActivityCloudHistoryBinding>() {
 
     private fun showAccount() {
         val accountRows = AccountManager.accounts.map { account ->
-            Row(account.uid, account.username.ifEmpty { account.uid }, "切换到此账号") {
+            Row(account.uid, decodeName(account.username).ifEmpty { account.uid }, "切换到此账号") {
                 AccountManager.switchTo(account)
                 makeToast("已切换账号")
                 refresh()
@@ -150,7 +153,7 @@ class AccountCenterActivity : BaseActivity<ActivityCloudHistoryBinding>() {
             listOf(
                 Row(
                     "current",
-                    if (PrefManager.isLogin) PrefManager.username else "未登录",
+                    if (PrefManager.isLogin) decodeName(PrefManager.username) else "未登录",
                     if (PrefManager.isLogin) "UID ${PrefManager.uid}" else "使用 Cookie 或官方授权登录"
                 ) {},
                 Row("cookie", "Cookie 导入登录", "粘贴包含 uid、username、token 的 Cookie") {
@@ -189,7 +192,7 @@ class AccountCenterActivity : BaseActivity<ActivityCloudHistoryBinding>() {
                     return@setPositiveButton
                 }
                 PrefManager.uid = uid
-                PrefManager.username = values["username"].orEmpty()
+                PrefManager.username = decodeName(values["username"].orEmpty())
                 PrefManager.token = token
                 PrefManager.isLogin = true
                 AccountManager.saveCurrent()
@@ -422,7 +425,7 @@ class AccountCenterActivity : BaseActivity<ActivityCloudHistoryBinding>() {
         val prefs = getSharedPreferences("app_settings", Context.MODE_PRIVATE)
         val startup = prefs.getInt("startup_tab", 0)
         val sidebar = prefs.getBoolean("sidebar_layout", false)
-        val names = listOf("首页", "发现", "消息", "设置")
+        val names = listOf("首页", "消息", "设置")
         setRows(
             listOf(
                 Row("startup", "启动页", "当前：${names.getOrElse(startup) { names[0] }}") {
@@ -441,7 +444,7 @@ class AccountCenterActivity : BaseActivity<ActivityCloudHistoryBinding>() {
                 Row(
                     "shortcuts",
                     "快捷键",
-                    "Ctrl+1 首页 · Ctrl+2 发现 · Ctrl+3 消息 · Ctrl+4 设置 · Ctrl+N 发布"
+                    "Ctrl+1 首页 · Ctrl+2 消息 · Ctrl+3 设置 · Ctrl+N 发布"
                 ) {},
                 Row("notification", "系统通知", "通知中心读取到新通知时发送系统通知") {
                     tab = "notifications"
@@ -511,6 +514,10 @@ class AccountCenterActivity : BaseActivity<ActivityCloudHistoryBinding>() {
         }
         val mb = (size(cacheDir) + size(externalCacheDir)) / 1024.0 / 1024.0
         return "%.1f MB".format(mb)
+    }
+
+    private fun decodeName(value: String): String {
+        return runCatching { URLDecoder.decode(value, "UTF-8") }.getOrDefault(value)
     }
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()

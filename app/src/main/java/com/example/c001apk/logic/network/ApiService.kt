@@ -85,7 +85,8 @@ interface ApiService {
     @GET("/v6/apk/giftList")
     fun getApkGiftList(
         @Query("page") page: Int,
-        @Query("lastItem") lastItem: String?
+        @Query("firstItem") firstItem: String = "",
+        @Query("lastItem") lastItem: String = ""
     ): Call<ResponseBody>
 
     @GET("/v6/apk/getGift")

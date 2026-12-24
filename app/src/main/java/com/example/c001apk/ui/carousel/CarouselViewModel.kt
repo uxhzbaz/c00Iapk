@@ -102,7 +102,7 @@ class CarouselViewModel @AssistedInject constructor(
                                 tmpList = ArrayList()
                                 lastItem = response.data.last().id
                                 response.data.forEach {
-                                    if (it.entityType in listOf("feed", "topic", "product", "user", "contacts", "feed_reply", "apk", "collection", "nodeRating", "card", "picture"))
+                                    if (isRenderable(it))
                                         if (!blackListRepo.checkUid(it.userInfo?.uid.toString())
                                             && !blackListRepo.checkTopic(
                                                 it.tags + it.ttitle + it.relationRows?.getOrNull(0)?.title
@@ -122,6 +122,21 @@ class CarouselViewModel @AssistedInject constructor(
                     }
                 }
         }
+    }
+
+    private fun isRenderable(item: com.example.c001apk.logic.model.HomeFeedResponse.Data): Boolean {
+        if (item.entityType == "card") {
+            val known = listOf(
+                "imageCarouselCard_1", "iconLinkGridCard", "imageTextScrollCard",
+                "iconMiniScrollCard", "iconMiniGridCard", "refreshCard",
+                "imageSquareScrollCard", "productConfigList", "listCard"
+            )
+            return item.entityTemplate in known && !item.entities.isNullOrEmpty()
+        }
+        return item.entityType in listOf(
+            "feed", "topic", "product", "user", "contacts", "feed_reply",
+            "apk", "collection", "nodeRating", "picture"
+        )
     }
 
     private fun loadCarouselList() {
@@ -163,7 +178,7 @@ class CarouselViewModel @AssistedInject constructor(
                                 topicDataList.clear()
                             if (isRefreshing || isLoadMore) {
                                 data.data.forEach {
-                                    if (it.entityType in listOf("feed", "topic", "product", "user", "contacts", "feed_reply", "apk", "collection", "nodeRating", "card", "picture"))
+                                    if (isRenderable(it))
                                         if (!blackListRepo.checkUid(it.userInfo?.uid.toString())
                                             && !blackListRepo.checkTopic(
                                                 it.tags + it.ttitle + it.relationRows?.getOrNull(0)?.title

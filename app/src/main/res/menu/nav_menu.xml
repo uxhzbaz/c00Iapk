@@ -6,11 +6,6 @@
         android:title="@string/tab_home" />
 
     <item
-        android:id="@+id/navigation_discover"
-        android:icon="@drawable/ic_discover_selector"
-        android:title="@string/tab_discover" />
-
-    <item
         android:id="@+id/navigation_message"
         android:icon="@drawable/ic_message_selector"
         android:title="@string/tab_message" />

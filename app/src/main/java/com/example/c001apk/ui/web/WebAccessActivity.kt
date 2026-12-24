@@ -1,5 +1,7 @@
 package com.example.c001apk.ui.web
 
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Context
 import android.os.Bundle
 import android.view.MenuItem
@@ -51,6 +53,16 @@ class WebAccessActivity : BaseActivity<ActivityCloudHistoryBinding>() {
             holder.title.text = row.title
             holder.sub.text = row.sub
             holder.itemView.setOnClickListener { row.action() }
+            holder.itemView.setOnLongClickListener {
+                val text = row.sub.lineSequence().firstOrNull().orEmpty()
+                if (text.startsWith("http") || row.title == "访问令牌") {
+                    val clipboard = holder.itemView.context
+                        .getSystemService(ClipboardManager::class.java)
+                    clipboard.setPrimaryClip(ClipData.newPlainText(row.title, text))
+                    makeToast("已复制")
+                    true
+                } else false
+            }
         }
     }
 
@@ -122,7 +134,7 @@ class WebAccessActivity : BaseActivity<ActivityCloudHistoryBinding>() {
             },
             Row(
                 "访问地址",
-                if (LocalWebServer.running) addresses().joinToString("\n") else "开启服务后显示"
+                if (LocalWebServer.running) addresses().joinToString("\n") + "\n长按复制" else "开启服务后显示"
             ) {},
             Row(
                 "访问令牌",

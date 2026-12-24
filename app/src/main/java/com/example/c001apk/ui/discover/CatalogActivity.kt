@@ -244,7 +244,7 @@ class CatalogActivity : BaseActivity<ActivityCloudHistoryBinding>() {
 
     private suspend fun request(currentPage: Int, lastItem: String): List<Row> {
         if (mode == "gifts") {
-            return parseRows(api.getApkGiftList(currentPage, lastItem.ifEmpty { null }).awaitCall().string())
+            return parseRows(api.getApkGiftList(currentPage, "", lastItem).awaitCall().string())
         }
         if (mode == "developer") {
             return parseRows(
@@ -335,12 +335,12 @@ class CatalogActivity : BaseActivity<ActivityCloudHistoryBinding>() {
         fun add(item: JSONObject) {
             val entities = item.optJSONArray("entities")
             if (entities != null && item.optString("entityType") != "apk" &&
-                item.optString("apkname").isEmpty() && mode != "gifts"
+                item.optString("apkname").isEmpty()
             ) {
                 for (i in 0 until entities.length()) entities.optJSONObject(i)?.let(::add)
                 return
             }
-            val title = listOf("title", "name", "apkTitle", "giftTitle")
+            val title = listOf("title", "giftName", "name", "apkTitle", "giftTitle", "message")
                 .firstNotNullOfOrNull { item.optString(it).takeIf { value -> value.isNotEmpty() } }
                 .orEmpty()
             if (title.isEmpty()) return

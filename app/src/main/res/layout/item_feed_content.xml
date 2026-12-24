@@ -55,7 +55,7 @@
             android:lines="1"
             android:maxLines="1"
             android:singleLine="true"
-            android:text="@{data.userInfo.username}"
+            android:text="@{data.userInfo.username + (data.userInfo.level == null ? `` : `  Lv.` + data.userInfo.level)}"
             app:layout_constraintEnd_toStartOf="@id/follow"
             app:layout_constraintStart_toEndOf="@id/avatar"
             app:layout_constraintTop_toTopOf="parent" />

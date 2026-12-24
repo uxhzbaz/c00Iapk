@@ -24,6 +24,7 @@ import com.example.c001apk.constant.Constants.SZLM_ID
 import com.example.c001apk.databinding.BaseRefreshRecyclerviewBinding
 import com.example.c001apk.ui.base.BaseAppFragment
 import com.example.c001apk.ui.feed.reply.ReplyActivity
+import com.example.c001apk.ui.publish.PublishActivity
 import com.example.c001apk.ui.home.IOnTabClickContainer
 import com.example.c001apk.ui.home.IOnTabClickListener
 import com.example.c001apk.ui.main.IOnBottomClickContainer
@@ -113,7 +114,6 @@ class HomeFeedFragment : BaseAppFragment<HomeFeedViewModel>(), IOnTabClickListen
                             }
                         }
 
-
                     }
                 }
 
@@ -161,14 +161,20 @@ class HomeFeedFragment : BaseAppFragment<HomeFeedViewModel>(), IOnTabClickListen
                 if (PrefManager.SZLMID == "") {
                     Toast.makeText(requireContext(), SZLM_ID, Toast.LENGTH_SHORT).show()
                 } else {
-                    val intent = Intent(requireContext(), ReplyActivity::class.java)
-                    intent.putExtra("type", "createFeed")
-                    val options = ActivityOptionsCompat.makeCustomAnimation(
-                        requireContext(),
-                        R.anim.anim_bottom_sheet_slide_up,
-                        R.anim.anim_bottom_sheet_slide_down
-                    )
-                    requireContext().startActivity(intent, options.toBundle())
+                    MaterialAlertDialogBuilder(requireContext())
+                        .setTitle("发布")
+                        .setItems(arrayOf("动态", "图文", "酷图")) { _, which ->
+                            val type = listOf("feed", "article", "coolpic")[which]
+                            val intent = Intent(requireContext(), PublishActivity::class.java)
+                            intent.putExtra("type", type)
+                            val options = ActivityOptionsCompat.makeCustomAnimation(
+                                requireContext(),
+                                R.anim.anim_bottom_sheet_slide_up,
+                                R.anim.anim_bottom_sheet_slide_down
+                            )
+                            requireContext().startActivity(intent, options.toBundle())
+                        }
+                        .show()
                 }
             }
         }

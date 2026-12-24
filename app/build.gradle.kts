@@ -123,12 +123,28 @@ android {
         buildConfig = true
     }
     defaultConfig {
+        resourceConfigurations.addAll(listOf("zh", "en"))
         ndk {
             abiFilters.add("arm64-v8a")
             abiFilters.add("armeabi-v7a")
 //            abiFilters.add("armeabi")
 //            abiFilters.add("x86")
-            abiFilters.add("x86_64")
+        }
+    }
+    packaging {
+        resources {
+            excludes += listOf(
+                "META-INF/*.version",
+                "META-INF/*.kotlin_module",
+                "META-INF/DEPENDENCIES",
+                "META-INF/LICENSE*",
+                "META-INF/NOTICE*",
+                "DebugProbesKt.bin",
+                "kotlin/**.kotlin_builtins"
+            )
+        }
+        jniLibs {
+            useLegacyPackaging = false
         }
     }
     ksp {
