@@ -88,15 +88,26 @@ class PublishActivity : BaseActivity<ActivityCloudHistoryBinding>() {
             val result = runCatching {
                 getImageDimensionsAndMD5(contentResolver, uri)
             }.getOrNull() ?: (null to null)
-            val type = result.first?.third?.takeIf { it.isNotEmpty() }
+            val rawType = result.first?.third?.takeIf { it.isNotEmpty() }
                 ?: contentResolver.getType(uri).orEmpty()
+            val type = when (rawType.lowercase()) {
+                "image/png" -> "image/png"
+                "image/webp" -> "image/webp"
+                "image/gif" -> "image/gif"
+                else -> "image/jpeg"
+            }
             pickedUris.add(uri)
             pickedTypes.add(type)
             pickedMd5.add(result.second)
             pickedModels.add(
                 OSSUploadPrepareModel(
                     name = UUID.randomUUID().toString().replace("-", "") + "." +
-                        if (type.startsWith("image/")) type.substring(6) else "jpg",
+                        when (type) {
+                            "image/png" -> "png"
+                            "image/webp" -> "webp"
+                            "image/gif" -> "gif"
+                            else -> "jpg"
+                        },
                     resolution = "${result.first?.first ?: 0}x${result.first?.second ?: 0}",
                     md5 = result.second?.joinToString("") { "%02x".format(it) } ?: ""
                 )
