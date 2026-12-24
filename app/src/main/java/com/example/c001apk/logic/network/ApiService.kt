@@ -85,8 +85,17 @@ interface ApiService {
     @GET("/v6/apk/giftList")
     fun getApkGiftList(
         @Query("page") page: Int,
-        @Query("firstItem") firstItem: String = "",
-        @Query("lastItem") lastItem: String = ""
+        @Query("firstItem") firstItem: String? = null,
+        @Query("lastItem") lastItem: String? = null
+    ): Call<ResponseBody>
+
+    @GET("/v6/user/dyhSubscribe")
+    fun getDyhSubscribe(@Query("page") page: Int): Call<HomeFeedResponse>
+
+    @GET("/v6/goods/goodsStoreItemList")
+    fun getGoodsStoreItems(
+        @Query("uid") uid: String,
+        @Query("page") page: Int
     ): Call<ResponseBody>
 
     @GET("/v6/apk/getGift")
@@ -533,19 +542,23 @@ interface ApiService {
     @GET("/v6/page/dataList")
     fun getDataList(
         @Query("url") url: String,
-        @Query("title") title: String,
+        @Query("title") title: String?,
         @Query("subTitle") subTitle: String?,
         @Query("lastItem") lastItem: String?,
-        @Query("page") page: Int
+        @Query("page") page: Int,
+        @Query("firstItem") firstItem: String? = null,
+        @Query("pageContext") pageContext: String? = null
     ): Call<HomeFeedResponse>
 
     @GET("/v6/page/dataList")
     fun getDataListRaw(
         @Query("url") url: String,
-        @Query("title") title: String,
+        @Query("title") title: String?,
         @Query("subTitle") subTitle: String?,
         @Query("lastItem") lastItem: String?,
-        @Query("page") page: Int
+        @Query("page") page: Int,
+        @Query("firstItem") firstItem: String? = null,
+        @Query("pageContext") pageContext: String? = null
     ): Call<ResponseBody>
 
     @GET("/v6/product/detail")

@@ -29,7 +29,11 @@ object AppDataManager {
     private val DB_NAMES = listOf(
         "recent_emoji.db", "user_blacklist.db", "topic_blacklist.db",
         "search_history.db", "browse_history.db", "feed_favorite.db",
-        "home_menu.db"
+        "home_menu.db", "recent_at_user.db"
+    )
+
+    private val PREF_WHITELIST = listOf(
+        "app_settings.xml", "publish_drafts.xml", "compare_products.xml"
     )
 
     fun backup(context: Context, uri: Uri, password: String? = null): Boolean = runCatching {
@@ -49,14 +53,11 @@ object AppDataManager {
                 addPrefsFile(zip, prefsFile)
 
                 DB_NAMES.forEach { name ->
-                    checkpoint(context, name)
                     addDatabaseDump(zip, context, name)
                 }
                 val prefsDir = File(context.applicationInfo.dataDir, "shared_prefs")
-                prefsDir.listFiles { file ->
-                    file.extension == "xml" && file.name != "settings.xml"
-                }?.forEach { file ->
-                    addFile(zip, file, "shared_prefs/${file.name}")
+                PREF_WHITELIST.forEach { name ->
+                    addFile(zip, File(prefsDir, name), "shared_prefs/$name")
                 }
             }
         } ?: return false
@@ -70,12 +71,12 @@ object AppDataManager {
             SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.OPEN_READONLY)
                 .use { db ->
                     db.rawQuery(
-                        "SELECT type,name,sql FROM sqlite_master " +
+                        "SELECT sql FROM sqlite_master " +
                             "WHERE sql IS NOT NULL AND name NOT LIKE 'sqlite_%'",
                         null
                     ).use { cursor ->
                         while (cursor.moveToNext()) {
-                            dump.append(cursor.getString(2)).append(";\n")
+                            dump.append(cursor.getString(0)).append(";\n")
                         }
                     }
                     db.rawQuery(
@@ -85,36 +86,62 @@ object AppDataManager {
                     ).use { tables ->
                         while (tables.moveToNext()) {
                             val table = tables.getString(0)
-                            db.rawQuery("SELECT * FROM \"$table\"", null).use { rows ->
-                                while (rows.moveToNext()) {
-                                    val values = (0 until rows.columnCount).joinToString(",") { index ->
-                                        when (rows.getType(index)) {
-                                            android.database.Cursor.FIELD_TYPE_NULL -> "NULL"
-                                            android.database.Cursor.FIELD_TYPE_INTEGER ->
-                                                rows.getLong(index).toString()
-                                            android.database.Cursor.FIELD_TYPE_FLOAT ->
-                                                rows.getDouble(index).toString()
-                                            android.database.Cursor.FIELD_TYPE_BLOB ->
-                                                "X'" + rows.getBlob(index).joinToString("") {
-                                                    "%02x".format(it)
-                                                } + "'"
-                                            else -> "'" + rows.getString(index)
-                                                .replace("'", "''") + "'"
-                                        }
-                                    }
-                                    dump.append("INSERT INTO \"")
-                                        .append(table).append("\" VALUES(")
-                                        .append(values).append(");\n")
-                                }
-                            }
+                            dumpTableCodes(db, dump, table)
                         }
                     }
                 }
         }
+        if (dump.isEmpty()) return
         zip.putNextEntry(ZipEntry("databases/$name.sql"))
         zip.write(dump.toString().toByteArray(Charsets.UTF_8))
         zip.closeEntry()
     }
+
+    private fun dumpTableCodes(db: SQLiteDatabase, dump: StringBuilder, table: String) {
+        val columns = ArrayList<String>()
+        db.rawQuery("PRAGMA table_info(\"$table\")", null).use { cursor ->
+            while (cursor.moveToNext()) columns.add(cursor.getString(1))
+        }
+        val keep = when {
+            table == "room_master_table" || table == "HomeMenu" -> columns
+            "fid" in columns -> listOf("fid")
+            "data" in columns -> listOf("data")
+            "username" in columns -> listOf("username")
+            else -> return
+        }
+        val select = keep.joinToString(",") { "\"$it\"" }
+        db.rawQuery("SELECT $select FROM \"$table\"", null).use { rows ->
+            var index = 0L
+            while (rows.moveToNext()) {
+                index++
+                val values = columns.joinToString(",") { column ->
+                    val keepIndex = keep.indexOf(column)
+                    when {
+                        keepIndex >= 0 -> sqlValue(rows, keepIndex)
+                        column == "id" -> index.toString()
+                        column == "isEnable" -> "1"
+                        column == "position" -> index.toString()
+                        column == "group" -> "'recent'"
+                        else -> "''"
+                    }
+                }
+                val columnList = columns.joinToString(",") { "\"$it\"" }
+                dump.append("INSERT OR REPLACE INTO \"").append(table)
+                    .append("\"(").append(columnList).append(") VALUES(")
+                    .append(values).append(");\n")
+            }
+        }
+    }
+
+    private fun sqlValue(rows: android.database.Cursor, index: Int): String =
+        when (rows.getType(index)) {
+            android.database.Cursor.FIELD_TYPE_NULL -> "NULL"
+            android.database.Cursor.FIELD_TYPE_INTEGER -> rows.getLong(index).toString()
+            android.database.Cursor.FIELD_TYPE_FLOAT -> rows.getDouble(index).toString()
+            android.database.Cursor.FIELD_TYPE_BLOB ->
+                "X'" + rows.getBlob(index).joinToString("") { "%02x".format(it) } + "'"
+            else -> "'" + rows.getString(index).replace("'", "''") + "'"
+        }
 
     private fun checkpoint(context: Context, name: String) = runCatching {
         SQLiteDatabase.openDatabase(

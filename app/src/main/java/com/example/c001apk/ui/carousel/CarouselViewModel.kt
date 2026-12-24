@@ -59,6 +59,7 @@ class CarouselViewModel @AssistedInject constructor(
             .ifEmpty { url.substringAfter("type=", "feed").substringBefore("&") }
             .ifEmpty { "feed" }
     private val route: String = when {
+        url.contains("dyhSubscribe") -> "dyh"
         url.contains("/feed/hotReplyList") -> "hotReply"
         url.contains("/feed/likeList") -> "likeUser"
         url.contains("/feed/forwardList") -> "forwardUser"
@@ -76,16 +77,17 @@ class CarouselViewModel @AssistedInject constructor(
     }
 
     fun initCarouselList() {
-        if (route.isNotEmpty()) {
+        if (route.isNotEmpty() && route != "dyh") {
             loadInteractionList()
             return
         }
         viewModelScope.launch(Dispatchers.IO) {
-            networkRepo.getDataList(url, title, null, lastItem, page)
-                .collect { result ->
+            val flow = if (route == "dyh") networkRepo.getDyhSubscribe(page)
+            else networkRepo.getDataList(url, title, null, lastItem, page)
+            flow.collect { result ->
                     val response = result.getOrNull()
                     if (response != null) {
-                        if (!response.message.isNullOrEmpty()) {
+                        if (!response.message.isNullOrEmpty() && response.data.isNullOrEmpty()) {
                             activityState.postValue(LoadingState.LoadingError(response.message))
                             return@collect
                         } else if (!response.data.isNullOrEmpty()) {
@@ -101,7 +103,7 @@ class CarouselViewModel @AssistedInject constructor(
                             } else {
                                 tmpList = ArrayList()
                                 lastItem = response.data.last().id
-                                response.data.forEach {
+                                flatten(response.data).forEach {
                                     if (isRenderable(it))
                                         if (!blackListRepo.checkUid(it.userInfo?.uid.toString())
                                             && !blackListRepo.checkTopic(
@@ -124,23 +126,27 @@ class CarouselViewModel @AssistedInject constructor(
         }
     }
 
+    private fun flatten(
+        items: List<com.example.c001apk.logic.model.HomeFeedResponse.Data>
+    ): List<com.example.c001apk.logic.model.HomeFeedResponse.Data> = items
+
     private fun isRenderable(item: com.example.c001apk.logic.model.HomeFeedResponse.Data): Boolean {
         if (item.entityType == "card") {
-            val known = listOf(
-                "imageCarouselCard_1", "iconLinkGridCard", "imageTextScrollCard",
-                "iconMiniScrollCard", "iconMiniGridCard", "refreshCard",
-                "imageSquareScrollCard", "productConfigList", "listCard"
-            )
-            return item.entityTemplate in known && !item.entities.isNullOrEmpty()
+            return !item.entities.isNullOrEmpty() ||
+                !item.title.isNullOrEmpty() || !item.message.isNullOrEmpty()
         }
-        return item.entityType in listOf(
-            "feed", "topic", "product", "user", "contacts", "feed_reply",
-            "apk", "collection", "nodeRating", "picture"
-        )
+        val type = item.entityType.orEmpty().lowercase()
+        if (type.startsWith("feed") || type in listOf(
+                "topic", "product", "user", "contacts", "apk", "collection",
+                "noderating", "picture", "dyh", "article", "news", "goods",
+                "album", "question", "answer", "vote", "live", "event"
+            )
+        ) return true
+        return !item.message.isNullOrEmpty() || !item.title.isNullOrEmpty()
     }
 
     private fun loadCarouselList() {
-        if (route.isNotEmpty()) {
+        if (route.isNotEmpty() && route != "dyh") {
             loadInteractionList()
             return
         }
@@ -158,8 +164,9 @@ class CarouselViewModel @AssistedInject constructor(
                 }
                 return@launch
             }
-            networkRepo.getDataList(url, title, "", lastItem, page)
-                .onStart {
+            val flow = if (route == "dyh") networkRepo.getDyhSubscribe(page)
+            else networkRepo.getDataList(url, title, "", lastItem, page)
+            flow.onStart {
                     if (isLoadMore) {
                         if (listSize <= 0)
                             loadingState.postValue(LoadingState.Loading)
@@ -171,7 +178,7 @@ class CarouselViewModel @AssistedInject constructor(
                     val topicDataList = dataList.value?.toMutableList() ?: ArrayList()
                     val data = result.getOrNull()
                     if (data != null) {
-                        if (!data.message.isNullOrEmpty()) {
+                        if (!data.message.isNullOrEmpty() && data.data.isNullOrEmpty()) {
                             if (listSize <= 0)
                                 loadingState.postValue(LoadingState.LoadingError(data.message))
                             else
@@ -182,7 +189,7 @@ class CarouselViewModel @AssistedInject constructor(
                             if (isRefreshing)
                                 topicDataList.clear()
                             if (isRefreshing || isLoadMore) {
-                                data.data.forEach {
+                                flatten(data.data).forEach {
                                     if (isRenderable(it))
                                         if (!blackListRepo.checkUid(it.userInfo?.uid.toString())
                                             && !blackListRepo.checkTopic(

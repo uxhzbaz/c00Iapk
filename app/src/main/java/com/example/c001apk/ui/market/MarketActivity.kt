@@ -293,11 +293,9 @@ class MarketActivity : BaseActivity<ActivityCloudHistoryBinding>() {
             }
             "goods" -> when (tab) {
                 "lists", "ranking" -> parseRows(api.getGoodsList("", "", currentPage).awaitCall().string())
-                "store" -> parseRows(
-                    api.getDataListRaw(
-                        "/goods/goodsStoreList", "商家", "", lastItem.ifEmpty { null }, currentPage
-                    ).awaitCall().string()
-                )
+                "store" -> if (PrefManager.isLogin) {
+                    parseRows(api.getGoodsStoreItems(PrefManager.uid, currentPage).awaitCall().string())
+                } else emptyList()
                 "mine" -> if (PrefManager.isLogin) {
                     parseRows(
                         api.getDataListRaw(
@@ -334,7 +332,9 @@ class MarketActivity : BaseActivity<ActivityCloudHistoryBinding>() {
                 } else emptyList()
                 "city" -> parseRows(
                     api.getDataListRaw(
-                        "#/erShou/list?city=同城", "同城闲置", "", lastItem.ifEmpty { null }, currentPage
+                        "#/feed/ershouList?dataListType=staggered&city=同城", "同城闲置", null,
+                        lastItem.ifEmpty { null }, currentPage,
+                        pageContext = "{\"source\":\"c001apk-secondhand\"}"
                     ).awaitCall().string()
                 )
                 "mine" -> if (PrefManager.isLogin) {
@@ -343,7 +343,9 @@ class MarketActivity : BaseActivity<ActivityCloudHistoryBinding>() {
                 } else emptyList()
                 else -> parseRows(
                     api.getDataListRaw(
-                        "#/erShou/list", "二手市场", "", lastItem.ifEmpty { null }, currentPage
+                        "#/feed/ershouList?dataListType=staggered", "二手市场", null,
+                        lastItem.ifEmpty { null }, currentPage,
+                        pageContext = "{\"source\":\"c001apk-secondhand\"}"
                     ).awaitCall().string()
                 )
             }
@@ -391,6 +393,9 @@ class MarketActivity : BaseActivity<ActivityCloudHistoryBinding>() {
     private fun parseRows(text: String): List<Row> {
         val root = JSONObject(text)
         val data = root.optJSONArray("data")
+        if ((data == null || data.length() == 0) && root.optString("message").isNotEmpty()) {
+            throw IllegalStateException(root.optString("message"))
+        }
         if (data != null) return parseArray(data)
         val obj = root.optJSONObject("data") ?: return emptyList()
         for (key in listOf("list", "entities", "rows", "items")) {
@@ -496,7 +501,7 @@ class MarketActivity : BaseActivity<ActivityCloudHistoryBinding>() {
             }
             mode == "secondhand" && parentId.isNotEmpty() -> {
                 IntentUtil.startActivity<CarouselActivity>(this) {
-                    putExtra("url", "#/erShou/list?productId=${row.id}")
+                    putExtra("url", "#/feed/ershouList?dataListType=staggered&productId=${row.id}")
                     putExtra("title", row.title)
                 }
             }

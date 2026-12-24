@@ -198,7 +198,17 @@ class NetworkRepo @Inject constructor(
     suspend fun getDataListRaw(
         url: String, title: String, subTitle: String?, lastItem: String?, page: Int
     ) = fire {
-        Result.success(apiService.getDataListRaw(url, "", null, null, page).await().string())
+        Result.success(
+            apiService.getDataListRaw(
+                url, title.ifEmpty { null }, subTitle?.ifEmpty { null },
+                lastItem?.ifEmpty { null }, page,
+                pageContext = "{\"source\":\"c001apk\"}"
+            ).await().string()
+        )
+    }
+
+    suspend fun getDyhSubscribe(page: Int) = fire {
+        Result.success(apiService.getDyhSubscribe(page).await())
     }
 
     suspend fun getProductDetailRaw(id: String) = fire {
@@ -212,7 +222,13 @@ class NetworkRepo @Inject constructor(
     suspend fun getDataList(
         url: String, title: String, subTitle: String?, lastItem: String?, page: Int
     ) = fire {
-        Result.success(apiService.getDataList(url, "", null, null, page).await())
+        Result.success(
+            apiService.getDataList(
+                url, title.ifEmpty { null }, subTitle?.ifEmpty { null },
+                lastItem?.ifEmpty { null }, page,
+                pageContext = "{\"source\":\"c001apk\"}"
+            ).await()
+        )
     }
 
     suspend fun getDyhDetail(dyhId: String, type: String, page: Int, lastItem: String?) =
