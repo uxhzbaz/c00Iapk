@@ -22,7 +22,6 @@ import com.google.android.material.color.MaterialColors
 import dagger.hilt.android.AndroidEntryPoint
 import java.util.regex.Pattern
 
-
 @AndroidEntryPoint
 class CopyActivity : BaseActivity<ActivityCopyBinding>() {
 
@@ -78,7 +77,11 @@ class CopyActivity : BaseActivity<ActivityCopyBinding>() {
 
     private fun initObserve() {
         viewModel.tabListLiveData.observe(this) {
+            menuList.clear()
             menuList.addAll(it)
+            if (menuList.none { tab -> tab.title == "发现" }) {
+                menuList.add(HomeMenu(menuList.size, "发现", true))
+            }
             initView()
         }
 

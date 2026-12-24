@@ -4,13 +4,17 @@ import android.content.Context
 import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
+import android.view.Gravity
 import android.view.MenuItem
-import android.widget.ArrayAdapter
-import android.widget.Button
+import android.view.View
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
+import android.widget.FrameLayout
+import android.widget.HorizontalScrollView
+import android.widget.ImageButton
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
-import android.widget.Spinner
 import android.widget.ImageView
 import android.widget.TextView
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
@@ -34,15 +38,16 @@ class PublishActivity : BaseActivity<ActivityCloudHistoryBinding>() {
     private val api by lazy { ApiServiceCreator.create<ApiService>(ServiceType.API_SERVICE) }
     private val editId by lazy { intent.getStringExtra("editId").orEmpty() }
     private val types = listOf(
-        "feed" to "普通动态",
-        "article" to "图文文章",
-        "vote" to "投票",
+        "feed" to "动态",
+        "article" to "图文",
         "question" to "提问",
+        "vote" to "投票",
+        "coolpic" to "酷图",
         "answer" to "回答",
-        "forward" to "转发",
-        "coolpic" to "酷图"
+        "forward" to "转发"
     )
-    private lateinit var typeSpinner: Spinner
+    private var selectedType = "feed"
+    private var visibleOnlyMe = false
     private lateinit var titleInput: EditText
     private lateinit var messageInput: EditText
     private lateinit var picInput: EditText
@@ -53,65 +58,198 @@ class PublishActivity : BaseActivity<ActivityCloudHistoryBinding>() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        binding.toolBar.title = if (editId.isEmpty()) "发布" else "编辑动态"
-        setSupportActionBar(binding.toolBar)
-        supportActionBar?.setDisplayHomeAsUpEnabled(true)
+        binding.toolBar.visibility = View.GONE
         binding.swipeRefresh.isEnabled = false
-        val root = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(20), dp(16), dp(20), dp(32))
+        selectedType = intent.getStringExtra("type").orEmpty()
+            .takeIf { value -> types.any { it.first == value } } ?: "feed"
+
+        titleInput = input("标题").apply { textSize = 20f; setTypeface(typeface, Typeface.BOLD) }
+        messageInput = input("分享这一刻的酷搞感受，与酷友讨论数码生活…").apply {
+            minLines = 10
+            gravity = Gravity.TOP
+            textSize = 17f
         }
-        typeSpinner = Spinner(this).apply {
-            adapter = ArrayAdapter(
-                this@PublishActivity,
-                android.R.layout.simple_spinner_dropdown_item,
-                types.map { it.second }
-            )
-            val initial = intent.getStringExtra("type").orEmpty()
-            val index = types.indexOfFirst { it.first == initial }
-            if (index >= 0) setSelection(index)
-            isEnabled = editId.isEmpty()
+        picInput = input("图片链接，逗号分隔")
+        targetInput = input("目标 ID（回答 / 转发 / 产品，可空）")
+        optionsInput = input("投票选项，每行一个\n最后一行写 #1 / #7 / #30 表示天数").apply {
+            minLines = 4
+            gravity = Gravity.TOP
         }
-        titleInput = input("标题（图文/投票/提问）")
-        messageInput = input("正文").apply { minLines = 8 }
-        picInput = input("图片 URL，逗号分隔")
-        targetInput = input("目标 ID（回答的问题 ID / 转发的动态 ID / 产品 ID）")
-        optionsInput = input("投票选项，每行一个；投票时长天数写在最后一行 #天数")
         statusText = TextView(this).apply {
             text = "草稿会自动保存"
-            alpha = 0.65f
-            setPadding(0, dp(8), 0, dp(8))
+            alpha = 0.55f
+            textSize = 12f
         }
-        root.addView(typeSpinner)
-        root.addView(titleInput)
-        root.addView(messageInput)
-        root.addView(picInput)
-        root.addView(targetInput)
-        root.addView(optionsInput)
-        root.addView(statusText)
-        root.addView(Button(this).apply {
-            text = if (editId.isEmpty()) "发布" else "保存修改"
+
+        val page = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        val topBar = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(8), dp(10), dp(12), dp(10))
+        }
+        topBar.addView(TextView(this).apply {
+            text = "✕"
+            textSize = 22f
+            setPadding(dp(12), dp(6), dp(12), dp(6))
+            setOnClickListener { finish() }
+        })
+        val tabRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            background = pill(0xFFF0F2F0.toInt())
+            setPadding(dp(4), dp(4), dp(4), dp(4))
+        }
+        val tabViews = mutableListOf<TextView>()
+        fun refreshTabs() {
+            tabViews.forEachIndexed { index, view ->
+                val selected = types[index].first == selectedType
+                view.background = if (selected) pill(0xFFFFFFFF.toInt()) else null
+                view.setTextColor(if (selected) 0xFF0B8A4B.toInt() else 0xFF666666.toInt())
+                view.setTypeface(view.typeface, if (selected) Typeface.BOLD else Typeface.NORMAL)
+            }
+            titleInput.visibility =
+                if (selectedType in listOf("article", "vote", "question")) View.VISIBLE else View.GONE
+            (optionsInput.parent as? View)?.visibility =
+                if (selectedType == "vote") View.VISIBLE else View.GONE
+            (targetInput.parent as? View)?.visibility =
+                if (selectedType in listOf("answer", "forward")) View.VISIBLE else View.GONE
+            (picInput.parent as? View)?.visibility =
+                if (selectedType in listOf("coolpic", "article")) View.VISIBLE else View.GONE
+            messageInput.hint = when (selectedType) {
+                "article" -> "写下你的图文内容…"
+                "question" -> "补充问题背景，方便酷友回答…"
+                "vote" -> "投票说明…"
+                "coolpic" -> "给这张酷图配一句话…"
+                else -> "分享这一刻的酷搞感受，与酷友讨论数码生活…"
+            }
+        }
+        types.take(5).forEach { (value, label) ->
+            val tab = TextView(this).apply {
+                text = label
+                textSize = 15f
+                setPadding(dp(14), dp(7), dp(14), dp(7))
+                isEnabled = editId.isEmpty()
+                setOnClickListener {
+                    selectedType = value
+                    refreshTabs()
+                    restoreDraft()
+                }
+            }
+            tabViews.add(tab)
+            tabRow.addView(tab)
+        }
+        topBar.addView(HorizontalScrollView(this).apply {
+            isHorizontalScrollBarEnabled = false
+            addView(tabRow)
+        }, LinearLayout.LayoutParams(0, -2, 1f))
+        topBar.addView(TextView(this).apply {
+            text = "预览"
+            textSize = 16f
+            setTextColor(0xFF0B8A4B.toInt())
+            setPadding(dp(10), dp(8), dp(6), dp(8))
+            setOnClickListener { showPreview() }
+        })
+        topBar.addView(TextView(this).apply {
+            text = if (editId.isEmpty()) "发布" else "保存"
+            textSize = 16f
+            setTypeface(typeface, Typeface.BOLD)
+            setPadding(dp(10), dp(8), dp(6), dp(8))
             setOnClickListener { submit() }
         })
-        root.addView(Button(this).apply {
-            text = "清除草稿"
+        page.addView(topBar)
+        page.addView(divider())
+
+        val publishRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(20), dp(14), dp(16), dp(14))
+        }
+        publishRow.addView(TextView(this).apply {
+            text = "＋  发布到"
+            textSize = 17f
+            setTypeface(typeface, Typeface.BOLD)
+        }, LinearLayout.LayoutParams(0, -2, 1f))
+        val visibility = TextView(this).apply {
+            text = "🌐 所有人可见 ⌄"
+            textSize = 14f
+            background = pill(0xFFF0F2F0.toInt())
+            setPadding(dp(14), dp(8), dp(14), dp(8))
             setOnClickListener {
-                clearDraft()
-                titleInput.text.clear()
-                messageInput.text.clear()
-                picInput.text.clear()
-                targetInput.text.clear()
-                optionsInput.text.clear()
+                visibleOnlyMe = !visibleOnlyMe
+                text = if (visibleOnlyMe) "🔒 仅自己可见 ⌄" else "🌐 所有人可见 ⌄"
             }
+        }
+        publishRow.addView(visibility)
+        page.addView(publishRow)
+        page.addView(divider())
+
+        val editor = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(8), dp(20), dp(24))
+        }
+        editor.addView(titleInput)
+        editor.addView(messageInput)
+        editor.addView(card(optionsInput))
+        editor.addView(card(picInput))
+        editor.addView(card(targetInput))
+        editor.addView(statusText)
+        page.addView(ScrollView(this).apply { addView(editor) },
+            LinearLayout.LayoutParams(-1, 0, 1f))
+
+        val chips = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(dp(12), dp(8), dp(12), dp(8))
+        }
+        listOf("薅羊毛小分队", "酷安夜话", "Magisk模块", "壁纸", "数码日常").forEach { topic ->
+            chips.addView(TextView(this).apply {
+                text = "# $topic"
+                textSize = 14f
+                background = pill(0xFFF0F2F0.toInt())
+                setPadding(dp(14), dp(8), dp(14), dp(8))
+                layoutParams = LinearLayout.LayoutParams(-2, -2).apply {
+                    marginEnd = dp(8)
+                }
+                setOnClickListener { insertText("#$topic# ") }
+            })
+        }
+        page.addView(HorizontalScrollView(this).apply {
+            isHorizontalScrollBarEnabled = false
+            addView(chips)
         })
+        page.addView(divider())
+
+        val toolbar = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(8), dp(6), dp(8), dp(10))
+        }
+        listOf(
+            "☺" to { insertText("😀") },
+            "🖼" to { (picInput.parent as? View)?.visibility = View.VISIBLE; picInput.requestFocus() },
+            "@" to { insertText("@") },
+            "#" to { insertText("#") },
+            "⊞" to { showMoreTypes() },
+            "🛍" to { insertText("#好物# ") },
+            "⚙" to { showDraftMenu() }
+        ).forEach { (label, action) ->
+            toolbar.addView(TextView(this).apply {
+                text = label
+                textSize = 22f
+                gravity = Gravity.CENTER
+                setPadding(dp(10), dp(8), dp(10), dp(8))
+                setOnClickListener { action() }
+            }, LinearLayout.LayoutParams(0, -2, 1f))
+        }
+        page.addView(toolbar)
+
         binding.swipeRefresh.removeAllViews()
         binding.swipeRefresh.addView(
-            ScrollView(this).apply { addView(root) },
+            page,
             android.view.ViewGroup.LayoutParams(
                 android.view.ViewGroup.LayoutParams.MATCH_PARENT,
                 android.view.ViewGroup.LayoutParams.MATCH_PARENT
             )
         )
+        refreshTabs()
         restoreDraft()
         listOf(titleInput, messageInput, picInput, targetInput, optionsInput).forEach {
             it.addTextChangedListener(object : TextWatcher {
@@ -123,6 +261,79 @@ class PublishActivity : BaseActivity<ActivityCloudHistoryBinding>() {
         if (editId.isNotEmpty()) loadOriginal()
     }
 
+    private fun pill(color: Int): GradientDrawable {
+        return GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
+            cornerRadius = dp(999).toFloat()
+            setColor(color)
+        }
+    }
+
+    private fun divider(): View {
+        return View(this).apply {
+            setBackgroundColor(0xFFE8EAE8.toInt())
+            layoutParams = LinearLayout.LayoutParams(-1, dp(1))
+        }
+    }
+
+    private fun card(view: View): FrameLayout {
+        return FrameLayout(this).apply {
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.RECTANGLE
+                cornerRadius = dp(24).toFloat()
+                setColor(0xFFF5F7F5.toInt())
+            }
+            setPadding(dp(16), dp(6), dp(16), dp(6))
+            layoutParams = LinearLayout.LayoutParams(-1, -2).apply {
+                topMargin = dp(10)
+                bottomMargin = dp(6)
+            }
+            addView(view)
+        }
+    }
+
+    private fun insertText(text: String) {
+        val start = messageInput.selectionStart.coerceAtLeast(0)
+        messageInput.text.insert(start, text)
+        messageInput.requestFocus()
+    }
+
+    private fun showPreview() {
+        val title = titleInput.text.toString().trim()
+        val message = messageInput.text.toString().trim()
+        MaterialAlertDialogBuilder(this)
+            .setTitle(title.ifEmpty { types.first { it.first == selectedType }.second })
+            .setMessage(message.ifEmpty { "还没有内容" })
+            .setPositiveButton("继续编辑", null)
+            .show()
+    }
+
+    private fun showMoreTypes() {
+        val labels = arrayOf("回答", "转发")
+        MaterialAlertDialogBuilder(this)
+            .setTitle("更多类型")
+            .setItems(labels) { _, which ->
+                selectedType = listOf("answer", "forward")[which]
+                (targetInput.parent as? View)?.visibility = View.VISIBLE
+                restoreDraft()
+            }
+            .show()
+    }
+
+    private fun showDraftMenu() {
+        MaterialAlertDialogBuilder(this)
+            .setTitle("草稿")
+            .setItems(arrayOf("清除草稿")) { _, _ ->
+                clearDraft()
+                titleInput.text.clear()
+                messageInput.text.clear()
+                picInput.text.clear()
+                targetInput.text.clear()
+                optionsInput.text.clear()
+            }
+            .show()
+    }
+
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
         if (item.itemId == android.R.id.home) finish()
         return true
@@ -130,11 +341,12 @@ class PublishActivity : BaseActivity<ActivityCloudHistoryBinding>() {
 
     private fun input(hintText: String) = EditText(this).apply {
         hint = hintText
-        setPadding(dp(4), dp(12), dp(4), dp(12))
+        background = null
+        setPadding(dp(2), dp(14), dp(2), dp(14))
     }
 
     private fun draftKey(): String {
-        val type = types[typeSpinner.selectedItemPosition].first
+        val type = selectedType
         return "draft_${PrefManager.uid}_${if (editId.isEmpty()) type else "edit_$editId"}"
     }
 
@@ -207,7 +419,7 @@ class PublishActivity : BaseActivity<ActivityCloudHistoryBinding>() {
             "is_ks_doc", "goods_list_id", "is_html_article"
         )
         keys.forEach { form[it] = "" }
-        form["status"] = "1"
+        form["status"] = if (visibleOnlyMe) "-1" else "1"
         form["publish_status"] = "0"
         form["latitude"] = "0.0"
         form["longitude"] = "0.0"
@@ -228,7 +440,7 @@ class PublishActivity : BaseActivity<ActivityCloudHistoryBinding>() {
             makeToast("请先登录")
             return
         }
-        val type = types[typeSpinner.selectedItemPosition].first
+        val type = selectedType
         val title = titleInput.text.toString().trim()
         val message = messageInput.text.toString().trim()
         if (message.isEmpty()) {
