@@ -47,7 +47,7 @@ object AppDataManager {
     )
 
     fun backup(context: Context, uri: Uri, password: String? = null): Boolean = runCatching {
-        context.contentResolver.openOutputStream(uri)?.use { raw ->
+        context.contentResolver.openOutputStream(uri, "wt")?.use { raw ->
             val out: OutputStream = if (password.isNullOrEmpty()) raw else {
                 val salt = ByteArray(16).also { SecureRandom().nextBytes(it) }
                 val iv = ByteArray(12).also { SecureRandom().nextBytes(it) }
@@ -70,8 +70,8 @@ object AppDataManager {
                     addFile(zip, File(prefsDir, name), "shared_prefs/$name")
                 }
             }
-        } ?: return false
-    }.isSuccess
+} ?: return false
+    }.onFailure { lastError = it.message ?: it.javaClass.simpleName }.isSuccess
 
     private fun addDatabaseDump(zip: ZipOutputStream, context: Context, name: String) {
         val file = context.getDatabasePath(name)

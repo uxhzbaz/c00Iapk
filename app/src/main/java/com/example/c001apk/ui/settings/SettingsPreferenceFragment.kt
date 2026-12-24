@@ -63,7 +63,7 @@ class SettingsPreferenceFragment : PreferenceFragmentCompat() {
         registerForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
             uri ?: return@registerForActivityResult
             val ok = AppDataManager.backup(requireContext(), uri, backupPassword)
-            Toast.makeText(requireContext(), if (ok) "备份成功" else "备份失败", Toast.LENGTH_SHORT).show()
+            Toast.makeText(requireContext(), if (ok) "备份成功" else "备份失败：" + WebDavManager.lastError, Toast.LENGTH_LONG).show()
         }
 
     private val restoreSAFLauncher =
@@ -570,7 +570,7 @@ class SettingsPreferenceFragment : PreferenceFragmentCompat() {
                                         notifyDataSetChanged()
                                         if (files.isEmpty()) dialog.dismiss()
                                     } else {
-                                        Toast.makeText(requireContext(), "删除失败", Toast.LENGTH_SHORT).show()
+                                        Toast.makeText(requireContext(), "删除失败：" + WebDavManager.lastError, Toast.LENGTH_LONG).show()
                                     }
                                 }
                             }
@@ -606,7 +606,7 @@ class SettingsPreferenceFragment : PreferenceFragmentCompat() {
                 val ok = WebDavManager.download(requireContext(), name, password, keepModel)
                 withContext(Dispatchers.Main) {
                     if (ok) AppDataManager.restartApp(requireContext())
-                    else Toast.makeText(requireContext(), "恢复失败", Toast.LENGTH_SHORT).show()
+                    else Toast.makeText(requireContext(), "恢复失败：" + WebDavManager.lastError, Toast.LENGTH_LONG).show()
                 }
             }
         }
