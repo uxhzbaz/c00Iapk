@@ -131,6 +131,30 @@ android {
 //            abiFilters.add("x86")
         }
     }
+    splits {
+        abi {
+            isEnable = true
+            reset()
+            include("arm64-v8a", "armeabi-v7a")
+            isUniversalApk = false
+        }
+        density {
+            isEnable = true
+            reset()
+            include("xxhdpi", "xxxhdpi", "xhdpi", "hdpi")
+        }
+    }
+    bundle {
+        language {
+            enableSplit = true
+        }
+        density {
+            enableSplit = true
+        }
+        abi {
+            enableSplit = true
+        }
+    }
     packaging {
         resources {
             excludes += listOf(
@@ -197,8 +221,6 @@ dependencies {
     implementation(project(":mojito"))
     implementation(project(":SketchImageViewLoader"))
     implementation(project(":GlideImageLoader"))
-    implementation(libs.appcenter.analytics)
-    implementation(libs.appcenter.crashes)
     implementation(libs.drakeet.about)
     implementation(libs.jbcrypt)
     implementation(libs.jsoup)

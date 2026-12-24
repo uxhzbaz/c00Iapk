@@ -132,8 +132,13 @@ class ChatViewModel @AssistedInject constructor(
 
     fun deleteMessage(id: String) {
         viewModelScope.launch(Dispatchers.IO) {
-            networkRepo.postDelete("/v6/message/delete", id).collect {
-                chatListData.postValue(chatListData.value.orEmpty().filter { it.id != id })
+            networkRepo.deleteChatMessage(ukey, id).collect { result ->
+                val response = result.getOrNull()
+                if (response != null && response.message.isNullOrEmpty()) {
+                    chatListData.postValue(chatListData.value.orEmpty().filter { it.id != id })
+                } else {
+                    toastText.postValue(Event(response?.message ?: "删除失败"))
+                }
             }
         }
     }

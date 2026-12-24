@@ -19,6 +19,7 @@ import com.example.c001apk.logic.network.ServiceType
 import com.example.c001apk.ui.carousel.CarouselActivity
 import com.example.c001apk.ui.market.MarketActivity
 import com.example.c001apk.ui.publish.ContentManageActivity
+import com.example.c001apk.ui.feed.reply.ReplyActivity
 import com.example.c001apk.ui.publish.PublishActivity
 import com.example.c001apk.ui.collection.CollectionManageActivity
 import com.example.c001apk.ui.collection.MyContentActivity
@@ -115,7 +116,7 @@ class DiscoverFragment : Fragment() {
         root.addView(sectionTitle("发布与管理"))
         root.addView(grid(
             listOf(
-                Entry("发布", "动态、图文、投票、提问") { openPublish("feed") },
+                Entry("发布", "动态、图片、表情、话题") { openOriginalPublish() },
                 Entry("图文文章", "标题、正文与题图") { openPublish("article") },
                 Entry("投票", "选项与投票时长") { openPublish("vote") },
                 Entry("我的动态", "编辑、置顶与删除") { openManage("mine") },
@@ -221,6 +222,12 @@ class DiscoverFragment : Fragment() {
     private fun openMyContent(tab: String) {
         IntentUtil.startActivity<MyContentActivity>(requireContext()) {
             putExtra("tab", tab)
+        }
+    }
+
+    private fun openOriginalPublish() {
+        IntentUtil.startActivity<ReplyActivity>(requireContext()) {
+            putExtra("type", "createFeed")
         }
     }
 

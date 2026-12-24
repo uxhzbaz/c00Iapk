@@ -164,9 +164,13 @@ class HomeFeedFragment : BaseAppFragment<HomeFeedViewModel>(), IOnTabClickListen
                     MaterialAlertDialogBuilder(requireContext())
                         .setTitle("发布")
                         .setItems(arrayOf("动态", "图文", "酷图")) { _, which ->
-                            val type = listOf("feed", "article", "coolpic")[which]
-                            val intent = Intent(requireContext(), PublishActivity::class.java)
-                            intent.putExtra("type", type)
+                            val intent = if (which == 1) {
+                                Intent(requireContext(), PublishActivity::class.java)
+                                    .putExtra("type", "article")
+                            } else {
+                                Intent(requireContext(), ReplyActivity::class.java)
+                                    .putExtra("type", "createFeed")
+                            }
                             val options = ActivityOptionsCompat.makeCustomAnimation(
                                 requireContext(),
                                 R.anim.anim_bottom_sheet_slide_up,

@@ -45,7 +45,7 @@ class NetworkRepo @Inject constructor(
     suspend fun getFeedContent(id: String, rid: String?) = fire {
         Result.success(api2Service.getFeedContent(id, rid).await())
     }
-    
+
     suspend fun getChangeHistory(id: String) = fire {
     Result.success(api2Service.getChangeHistory(id).await().string())
     }
@@ -296,6 +296,10 @@ class NetworkRepo @Inject constructor(
         targetId: String
     ) = fire {
         Result.success(apiService.updateCollectionItem(id, cancelId, targetId).await())
+    }
+
+    suspend fun deleteChatMessage(ukey: String, id: String) = fire {
+        Result.success(apiService.deleteChatMessage(ukey, id).await())
     }
 
     suspend fun postDelete(url: String, id: String) = fire {

@@ -693,6 +693,12 @@ interface ApiService {
         @Query("id") id: String,
     ): Call<LikeReplyResponse>
 
+    @GET("/v6/message/delete")
+    fun deleteChatMessage(
+        @Query("ukey") ukey: String,
+        @Query("id") id: String
+    ): Call<LikeReplyResponse>
+
     @POST("/v6/product/changeFollowStatus")
     @FormUrlEncoded
     fun postFollow(

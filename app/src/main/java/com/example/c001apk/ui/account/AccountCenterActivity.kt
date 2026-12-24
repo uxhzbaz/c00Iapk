@@ -350,7 +350,7 @@ class AccountCenterActivity : BaseActivity<ActivityCloudHistoryBinding>() {
             )
         }
         val notification = NotificationCompat.Builder(this, "coolapk")
-            .setSmallIcon(R.mipmap.ic_launcher)
+            .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(title)
             .setContentText(text)
             .setAutoCancel(true)
