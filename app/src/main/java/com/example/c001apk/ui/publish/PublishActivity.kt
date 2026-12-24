@@ -76,12 +76,20 @@ class PublishActivity : BaseActivity<ActivityCloudHistoryBinding>() {
             result.data?.getStringExtra("data")?.let { insertAtCursor(it) }
         }
     }
+    private val pickImagesFallback = registerForActivityResult(
+        ActivityResultContracts.GetMultipleContents()
+    ) { uris -> onImagesPicked(uris) }
     private val pickImages = registerForActivityResult(
         ActivityResultContracts.PickMultipleVisualMedia(9)
-    ) { uris ->
+    ) { uris -> onImagesPicked(uris) }
+
+    private fun onImagesPicked(uris: List<android.net.Uri>) {
         uris.forEach { uri ->
-            val result = getImageDimensionsAndMD5(contentResolver, uri)
-            val type = result.first?.third.orEmpty()
+            val result = runCatching {
+                getImageDimensionsAndMD5(contentResolver, uri)
+            }.getOrNull() ?: (null to null)
+            val type = result.first?.third?.takeIf { it.isNotEmpty() }
+                ?: contentResolver.getType(uri).orEmpty()
             pickedUris.add(uri)
             pickedTypes.add(type)
             pickedMd5.add(result.second)
@@ -317,12 +325,14 @@ class PublishActivity : BaseActivity<ActivityCloudHistoryBinding>() {
                         }
                     },
                     iOnFailure = {
-                        runOnUiThread { makeToast("图片上传失败") }
+                        runOnUiThread { makeToast("图片上传失败，请重试") }
                     },
                     closeDialog = {}
                 )
-            }.onFailure {
-                withContext(Dispatchers.Main) { makeToast("图片上传失败") }
+            }.onFailure { error ->
+                withContext(Dispatchers.Main) {
+                    makeToast("图片上传失败：${error.message ?: "未知错误"}")
+                }
             }
         }
     }
