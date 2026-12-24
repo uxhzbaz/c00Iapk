@@ -673,12 +673,15 @@ class MarketActivity : BaseActivity<ActivityCloudHistoryBinding>() {
             "link" to input("交易链接"),
             "city" to input("城市"),
             "province" to input("省份"),
-            "pic" to input("商品图片 URL，逗号分隔"),
+            "pic" to input("商品图片链接（可空）"),
             "category" to input("分类 ID，默认 100").apply { setText("100") },
             "storeType" to input("商家填 1，个人填 2").apply { setText("2") },
             "dealType" to input("出售 0，收购 1，换机 2").apply { setText("0") },
-            "productId" to input("产品 ID，可空")
+            "productId" to input("")
         )
+        listOf("category", "storeType", "dealType", "productId").forEach { key ->
+            fields[key]?.visibility = android.view.View.GONE
+        }
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(20), dp(8), dp(20), 0)

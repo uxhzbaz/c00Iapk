@@ -7,6 +7,10 @@ import android.text.TextWatcher
 import android.view.MenuItem
 import android.widget.ArrayAdapter
 import android.widget.Button
+import android.widget.CheckBox
+import android.widget.ImageButton
+import android.graphics.drawable.GradientDrawable
+import android.view.Gravity
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -49,6 +53,7 @@ class PublishActivity : BaseActivity<ActivityCloudHistoryBinding>() {
     private lateinit var targetInput: EditText
     private lateinit var optionsInput: EditText
     private lateinit var statusText: TextView
+    private lateinit var onlyMeCheck: CheckBox
     private var original = JSONObject()
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -72,11 +77,21 @@ class PublishActivity : BaseActivity<ActivityCloudHistoryBinding>() {
             if (index >= 0) setSelection(index)
             isEnabled = editId.isEmpty()
         }
-        titleInput = input("标题（图文/投票/提问）")
-        messageInput = input("正文").apply { minLines = 8 }
-        picInput = input("图片 URL，逗号分隔")
-        targetInput = input("目标 ID（回答的问题 ID / 转发的动态 ID / 产品 ID）")
-        optionsInput = input("投票选项，每行一个；投票时长天数写在最后一行 #天数")
+        titleInput = input("标题")
+        messageInput = input("正文").apply {
+            minLines = 6
+            gravity = Gravity.TOP
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.RECTANGLE
+                cornerRadius = dp(8).toFloat()
+                setStroke(dp(1), 0xFF5A6B62.toInt())
+                setColor(0x00000000)
+            }
+            setPadding(dp(16), dp(16), dp(16), dp(16))
+        }
+        picInput = input("封面图片链接（可空）")
+        targetInput = input("粘贴要回答的问题或要转发的动态链接")
+        optionsInput = input("投票选项，每行一个")
         statusText = TextView(this).apply {
             text = "草稿会自动保存"
             alpha = 0.65f
@@ -88,7 +103,96 @@ class PublishActivity : BaseActivity<ActivityCloudHistoryBinding>() {
         root.addView(picInput)
         root.addView(targetInput)
         root.addView(optionsInput)
+        val countText = TextView(this).apply {
+            text = "0/500"
+            gravity = Gravity.END
+            alpha = 0.6f
+        }
+        root.addView(countText)
+        messageInput.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                countText.text = "${s?.length ?: 0}/500"
+            }
+            override fun afterTextChanged(s: Editable?) = Unit
+        })
+        onlyMeCheck = CheckBox(this).apply { text = "仅自己可见" }
+        root.addView(onlyMeCheck)
+        val iconBar = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(0, dp(8), 0, dp(8))
+        }
+        listOf(
+            com.example.c001apk.R.drawable.ic_emoji to { insertAtCursor("[表情]") },
+            com.example.c001apk.R.drawable.ic_image to {
+                picInput.visibility = android.view.View.VISIBLE
+                picInput.requestFocus()
+            },
+            com.example.c001apk.R.drawable.ic_at to { insertAtCursor("@") },
+            com.example.c001apk.R.drawable.ic_keyboard to {
+                val imm = getSystemService(android.content.Context.INPUT_METHOD_SERVICE)
+                    as android.view.inputmethod.InputMethodManager
+                imm.hideSoftInputFromWindow(messageInput.windowToken, 0)
+            }
+        ).forEach { (icon, action) ->
+            iconBar.addView(ImageButton(this).apply {
+                setImageResource(icon)
+                background = null
+                setPadding(dp(16), dp(10), dp(16), dp(10))
+                setOnClickListener { action() }
+            }, LinearLayout.LayoutParams(0, -2, 1f))
+        }
+        iconBar.addView(TextView(this).apply {
+            text = "#"
+            textSize = 24f
+            gravity = Gravity.CENTER
+            setOnClickListener { insertAtCursor("#") }
+        }, LinearLayout.LayoutParams(0, -2, 1f))
+        root.addView(iconBar)
         root.addView(statusText)
+        fun refreshFields() {
+            val type = types[typeSpinner.selectedItemPosition].first
+            titleInput.visibility =
+                if (type in listOf("article", "vote", "question")) android.view.View.VISIBLE else android.view.View.GONE
+            picInput.visibility =
+                if (type in listOf("article", "coolpic")) android.view.View.VISIBLE else android.view.View.GONE
+            targetInput.visibility =
+                if (type in listOf("answer", "forward")) android.view.View.VISIBLE else android.view.View.GONE
+            optionsInput.visibility =
+                if (type == "vote") android.view.View.VISIBLE else android.view.View.GONE
+            binding.toolBar.title = when (type) {
+                "article" -> "发布图文"
+                "vote" -> "发布投票"
+                "question" -> "发布提问"
+                "coolpic" -> "发布酷图"
+                "answer" -> "回答问题"
+                "forward" -> "转发动态"
+                else -> "发布动态"
+            }
+            messageInput.hint = when (type) {
+                "article" -> "正文"
+                "question" -> "补充说明（可空）"
+                "vote" -> "投票说明（可空）"
+                "coolpic" -> "给图片配一句话"
+                "answer" -> "写下你的回答"
+                "forward" -> "转发理由（可空）"
+                else -> "分享你的想法"
+            }
+        }
+        typeSpinner.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(
+                parent: android.widget.AdapterView<*>?,
+                view: android.view.View?,
+                position: Int,
+                id: Long
+            ) {
+                refreshFields()
+                restoreDraft()
+            }
+
+            override fun onNothingSelected(parent: android.widget.AdapterView<*>?) = Unit
+        }
+        refreshFields()
         root.addView(Button(this).apply {
             text = if (editId.isEmpty()) "发布" else "保存修改"
             setOnClickListener { submit() }
@@ -126,6 +230,12 @@ class PublishActivity : BaseActivity<ActivityCloudHistoryBinding>() {
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
         if (item.itemId == android.R.id.home) finish()
         return true
+    }
+
+    private fun insertAtCursor(text: String) {
+        val start = messageInput.selectionStart.coerceAtLeast(0)
+        messageInput.text.insert(start, text)
+        messageInput.requestFocus()
     }
 
     private fun input(hintText: String) = EditText(this).apply {
@@ -207,7 +317,7 @@ class PublishActivity : BaseActivity<ActivityCloudHistoryBinding>() {
             "is_ks_doc", "goods_list_id", "is_html_article"
         )
         keys.forEach { form[it] = "" }
-        form["status"] = "1"
+        form["status"] = if (::onlyMeCheck.isInitialized && onlyMeCheck.isChecked) "-1" else "1"
         form["publish_status"] = "0"
         form["latitude"] = "0.0"
         form["longitude"] = "0.0"
@@ -315,7 +425,7 @@ class PublishActivity : BaseActivity<ActivityCloudHistoryBinding>() {
             }
             else -> {
                 form["type"] = "feed"
-                val target = targetInput.text.toString().trim()
+                val target = targetInput.text.toString().trim().let { Regex("\\d+").findAll(it).lastOrNull()?.value ?: it }
                 if (target.isNotEmpty()) {
                     form["targetType"] = "product_phone"
                     form["targetId"] = target
