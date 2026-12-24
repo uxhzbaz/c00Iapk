@@ -27,6 +27,13 @@ import com.example.c001apk.ui.base.BaseActivity
 import com.example.c001apk.ui.discover.awaitCall
 import com.example.c001apk.util.PrefManager
 import com.example.c001apk.util.makeToast
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import com.example.c001apk.logic.model.OSSUploadPrepareModel
+import com.example.c001apk.util.ImageUtil.getImageDimensionsAndMD5
+import com.example.c001apk.util.ossUpload
+import com.google.gson.Gson
+import java.util.UUID
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -54,6 +61,33 @@ class PublishActivity : BaseActivity<ActivityCloudHistoryBinding>() {
     private lateinit var optionsInput: EditText
     private lateinit var statusText: TextView
     private lateinit var onlyMeCheck: CheckBox
+    private val pickedUris = mutableListOf<android.net.Uri>()
+    private val pickedTypes = mutableListOf<String>()
+    private val pickedMd5 = mutableListOf<ByteArray?>()
+    private val pickedModels = mutableListOf<OSSUploadPrepareModel>()
+    private val pickImages = registerForActivityResult(
+        ActivityResultContracts.PickMultipleVisualMedia(9)
+    ) { uris ->
+        uris.forEach { uri ->
+            val result = getImageDimensionsAndMD5(contentResolver, uri)
+            val type = result.first?.third.orEmpty()
+            pickedUris.add(uri)
+            pickedTypes.add(type)
+            pickedMd5.add(result.second)
+            pickedModels.add(
+                OSSUploadPrepareModel(
+                    name = UUID.randomUUID().toString().replace("-", "") + "." +
+                        if (type.startsWith("image/")) type.substring(6) else "jpg",
+                    resolution = "${result.first?.first ?: 0}x${result.first?.second ?: 0}",
+                    md5 = result.second?.joinToString("") { "%02x".format(it) } ?: ""
+                )
+            )
+        }
+        if (pickedUris.isNotEmpty()) {
+            statusText.text = "已选择 ${pickedUris.size} 张图片，发布时自动上传"
+            picInput.visibility = android.view.View.GONE
+        }
+    }
     private var original = JSONObject()
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -125,8 +159,9 @@ class PublishActivity : BaseActivity<ActivityCloudHistoryBinding>() {
         listOf(
             com.example.c001apk.R.drawable.ic_emoji to { insertAtCursor("[表情]") },
             com.example.c001apk.R.drawable.ic_image to {
-                picInput.visibility = android.view.View.VISIBLE
-                picInput.requestFocus()
+                pickImages.launch(
+                    PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                )
             },
             com.example.c001apk.R.drawable.ic_at to { insertAtCursor("@") },
             com.example.c001apk.R.drawable.ic_keyboard to {
@@ -232,6 +267,44 @@ class PublishActivity : BaseActivity<ActivityCloudHistoryBinding>() {
         return true
     }
 
+    private fun uploadPickedThenSubmit() {
+        statusText.text = "正在上传图片"
+        lifecycleScope.launch(Dispatchers.IO) {
+            runCatching {
+                val data = hashMapOf(
+                    "uploadBucket" to "image",
+                    "uploadDir" to "feed",
+                    "is_anonymous" to "0",
+                    "uploadFileList" to Gson().toJson(pickedModels),
+                    "toUid" to ""
+                )
+                val response = api.postOSSUploadPrepare(data).awaitCall()
+                val info = response.data ?: error("上传准备失败")
+                val urls = info.fileInfo.joinToString(",") {
+                    info.uploadPrepareInfo.uploadImagePrefix + "/" + it.uploadFileName
+                }
+                ossUpload(
+                    this@PublishActivity, info, pickedUris, pickedTypes, pickedMd5,
+                    iOnSuccess = { index ->
+                        if (index == pickedUris.lastIndex) {
+                            runOnUiThread {
+                                picInput.setText(urls)
+                                pickedUris.clear()
+                                submit()
+                            }
+                        }
+                    },
+                    iOnFailure = {
+                        runOnUiThread { makeToast("图片上传失败") }
+                    },
+                    closeDialog = {}
+                )
+            }.onFailure {
+                withContext(Dispatchers.Main) { makeToast("图片上传失败") }
+            }
+        }
+    }
+
     private fun insertAtCursor(text: String) {
         val start = messageInput.selectionStart.coerceAtLeast(0)
         messageInput.text.insert(start, text)
@@ -334,6 +407,10 @@ class PublishActivity : BaseActivity<ActivityCloudHistoryBinding>() {
     }
 
     private fun submit() {
+        if (pickedUris.isNotEmpty() && picInput.text.isBlank()) {
+            uploadPickedThenSubmit()
+            return
+        }
         if (!PrefManager.isLogin) {
             makeToast("请先登录")
             return
