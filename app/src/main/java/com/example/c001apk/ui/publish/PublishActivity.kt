@@ -84,7 +84,21 @@ class PublishActivity : BaseActivity<ActivityCloudHistoryBinding>() {
     ) { uris -> onImagesPicked(uris) }
 
     private fun onImagesPicked(uris: List<android.net.Uri>) {
-        uris.forEach { uri ->
+        uris.forEach { pickedUri ->
+            val uri = runCatching {
+                val copied = java.io.File(
+                    cacheDir,
+                    "picked_${System.nanoTime()}.img"
+                )
+                contentResolver.openInputStream(pickedUri)?.use { input ->
+                    copied.outputStream().use { output -> input.copyTo(output) }
+                } ?: error("无法读取所选图片")
+                if (copied.length() == 0L) error("所选图片为空")
+                android.net.Uri.fromFile(copied)
+            }.getOrElse { error ->
+                makeToast("读取图片失败：${error.message}")
+                return@forEach
+            }
             val result = runCatching {
                 getImageDimensionsAndMD5(contentResolver, uri)
             }.getOrNull() ?: (null to null)
