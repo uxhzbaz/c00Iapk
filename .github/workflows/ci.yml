@@ -2,18 +2,18 @@ name: CI
 
 on:
   workflow_dispatch:
-  #push:
-    #branches: [ main ]
-   # paths-ignore:
-  #    - '**.md'
-  #    - '**.txt'
-   #   - '.github/**'
-    #  - '.idea/**'
-      #- '!.github/workflows/**'
+  push:
+    branches: [ main ]
+    paths-ignore:
+      - '**.md'
+      - '**.txt'
+      - '.idea/**'
 
 jobs:
   build:
     runs-on: ubuntu-26.04
+    env:
+      C001APK_RUST: "1"
 
     steps:
       - name: Checkout
@@ -24,22 +24,62 @@ jobs:
       - name: Gradle wrapper validation
         uses: gradle/actions/wrapper-validation@v6
 
-      - name: set up JDK 17
+      - name: Set up JDK 17
         uses: actions/setup-java@v5
         with:
           distribution: 'temurin'
           java-version: '17'
           cache: gradle
 
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android NDK
+        run: |
+          sdkmanager "ndk;26.1.10909125" "platforms;android-34" "build-tools;34.0.0"
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/26.1.10909125" >> $GITHUB_ENV
+          echo "NDK_HOME=$ANDROID_HOME/ndk/26.1.10909125" >> $GITHUB_ENV
+
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,armv7-linux-androideabi
+
+      - name: Cache Cargo
+        uses: actions/cache@v5
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            ~/.cargo/bin/cargo-ndk
+            rust-core/target
+          key: cargo-${{ hashFiles('rust-core/Cargo.toml', 'rust-core/src/lib.rs') }}
+          restore-keys: |
+            cargo-
+
+      - name: Install cargo-ndk
+        run: |
+          if ! command -v cargo-ndk >/dev/null 2>&1; then
+            cargo install cargo-ndk --locked
+          fi
+          cargo ndk --version
+
       - name: Write key
         if: github.event_name != 'pull_request'
+        env:
+          SIGN_KEYSTORE_BASE64: ${{ secrets.SIGN_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
-          if [ ! -z "${{ secrets.SIGN_KEYSTORE_BASE64 }}" ]; then
-            echo "${{ secrets.SIGN_KEYSTORE_BASE64 }}" | base64 --decode > key.jks
-            echo KEYSTORE_PATH='${{ github.workspace }}/key.jks' >> local.properties
-            echo KEYSTORE_PASSWORD='${{ secrets.KEYSTORE_PASSWORD }}' >> local.properties
-            echo KEY_ALIAS='${{ secrets.KEY_ALIAS }}' >> local.properties
-            echo KEY_PASSWORD='${{ secrets.KEY_PASSWORD }}' >> local.properties
+          if [ -n "$SIGN_KEYSTORE_BASE64" ]; then
+            echo "$SIGN_KEYSTORE_BASE64" | base64 --decode > key.jks
+            {
+              echo "KEYSTORE_PATH=${{ github.workspace }}/key.jks"
+              echo "KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD"
+              echo "KEY_ALIAS=$KEY_ALIAS"
+              echo "KEY_PASSWORD=$KEY_PASSWORD"
+            } >> local.properties
           fi
 
       - name: Cache Gradle Dependencies
@@ -59,8 +99,8 @@ jobs:
       - name: Build release
         id: buildRelease
         run: |
-          ./gradlew :app:assembleRelease --stacktrace --info
-          echo "releaseName=$(ls app/build/outputs/apk/release/*.apk | awk -F '(/|\\.apk)' '{print $6}')" >> $GITHUB_OUTPUT
+          ./gradlew :app:assembleRelease --stacktrace
+          echo "releaseName=$(basename app/build/outputs/apk/release/*.apk .apk)" >> $GITHUB_OUTPUT
 
       - name: Dump manifest merger report on failure
         if: failure() && steps.buildRelease.outcome == 'failure'
@@ -88,7 +128,7 @@ jobs:
         id: buildDebug
         run: |
           ./gradlew :app:assembleDebug
-          echo "debugName=$(ls app/build/outputs/apk/debug/*.apk | awk -F '(/|\\.apk)' '{print $6}')" >> $GITHUB_OUTPUT
+          echo "debugName=$(basename app/build/outputs/apk/debug/*.apk .apk)" >> $GITHUB_OUTPUT
 
       - name: Upload debug
         if: success()

@@ -211,3 +211,15 @@ dependencies {
     implementation(libs.markwon.image.glide)
 
 }
+if (System.getenv("C001APK_RUST") == "1") {
+    val buildRustCore = tasks.register<Exec>("buildRustCore") {
+        workingDir = rootProject.file("rust-core")
+        commandLine(
+            "cargo", "ndk",
+            "-t", "arm64-v8a", "-t", "armeabi-v7a",
+            "-o", rootProject.file("app/src/main/jniLibs").absolutePath,
+            "build", "--release"
+        )
+    }
+    tasks.named("preBuild") { dependsOn(buildRustCore) }
+}

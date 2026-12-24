@@ -20,7 +20,6 @@ import java.util.Locale
 import java.util.UUID
 import kotlin.random.Random
 
-
 object Utils {
 
     fun downloadApk(context: Context, url: String, name: String) {
@@ -40,20 +39,8 @@ object Utils {
         ClipboardUtil.copyText(context, url, false)
     }
 
-    /**
-     * 检测设备宽度是否大于等于800dp
-     *
-     * @receiver Configuration
-     * @return boolean
-     */
     fun Configuration.isTable() = this.screenWidthDp >= 800
 
-    /**
-     * 二进制数组转十六进制字符串
-     *
-     * @receiver byte array to be converted
-     * @return string containing hex values
-     */
     fun ByteArray.byteArrayToHexString(): String {
         val sb = StringBuilder(size * 2)
         for (element in this) {
@@ -66,12 +53,6 @@ object Utils {
         return sb.toString().uppercase(Locale.US)
     }
 
-    /**
-     * 十六进制字符串转二进制数组
-     *
-     * @receiver string of hex-encoded values
-     * @return decoded byte array
-     */
     fun String.hexStringToByteArray(): ByteArray {
         val data = ByteArray(length / 2)
         for (index in indices step 2) {
@@ -83,29 +64,17 @@ object Utils {
         return data
     }
 
-    /**
-     * 根据字符串生成Base64码
-     *
-     * @receiver 原生字符串
-     * @param isRaw 是否省略“=”符号
-     * @return Base64码
-     */
     fun String.getBase64(isRaw: Boolean = true): String {
         var result =
-            Base64Utils.encode(this.toByteArray())//Base64.getEncoder().encodeToString(this.toByteArray())
+            Base64Utils.encode(this.toByteArray())
         if (isRaw) {
             result = result.replace("=", "")
         }
         return result
     }
 
-    /**
-     * 根据字符串生成MD5值
-     *
-     * @receiver 原生字符串
-     * @return MD5值
-     */
     fun String.getMD5(): String {
+        RustCore.md5(this)?.let { return it }
         val instance: MessageDigest = MessageDigest.getInstance("MD5")
 
         val digest = instance.digest(this.toByteArray())
@@ -124,22 +93,10 @@ object Utils {
         return sb.toString().replace("-", "")
     }
 
-
     fun getInstalledAppMd5(appInfo: ApplicationInfo): String {
 
         return generateRandomMD5()
-        // 猜测MD5与增量更新有关，因不计划支持，且获取MD5耗时较长，现随机生成
 
-//            try {
-//                // 获取应用程序的APK文件路径
-//                val apkPath = appInfo.sourceDir
-//
-//                // 计算MD5值
-//                return FileInputStream(File(apkPath)).calculateMd5()
-//            } catch (e: Exception) {
-//                e.printStackTrace()
-//            }
-//            return ""
     }
 
     fun FileInputStream.calculateMd5(): String {
@@ -160,7 +117,7 @@ object Utils {
             if (i < 16) buf.append("0")
             buf.append(Integer.toHexString(i))
         }
-        //32位加密
+
         return buf.toString()
     }
 
@@ -176,11 +133,6 @@ object Utils {
         return stringBuilder.toString()
     }
 
-    /**
-     * 随机生成Mac地址
-     *
-     * @return Mac地址
-     */
     fun randomMacAddress(): String {
         val sb = StringBuilder()
 
@@ -199,11 +151,6 @@ object Utils {
         return sb.toString().uppercase()
     }
 
-    /**
-     * 随机生成oaid 32位字符串
-     *
-     * @return oaid
-     */
     fun randomOaid(): String {
         val oaidLength = 32
         val sb = StringBuilder(oaidLength)
@@ -213,7 +160,6 @@ object Utils {
         }
         return sb.toString()
     }
-
 
     fun randomAndroidId(): String {
         return UUID.randomUUID().toString().replace("-", "")
@@ -238,7 +184,7 @@ object Utils {
             "OPPO",
             "Vivo",
             "Realme"
-            // 添加更多制造商名称
+
         )
 
         return manufacturers[Random.nextInt(manufacturers.size)]
@@ -264,12 +210,11 @@ object Utils {
             "OPPO",
             "Vivo",
             "Realme"
-            // 添加更多品牌名称
+
         )
 
         return brands[Random.nextInt(brands.size)]
     }
-
 
     fun randomDeviceModel(): String {
         val assetManager = MyApplication.context.assets
@@ -299,16 +244,16 @@ object Utils {
 
     fun randomAndroidVersionRelease(): String {
         val androidVersionRelease = listOf(
-            "5.0.1", // Lollipop
-            "6.0",   // Marshmallow
-            "7.0",   // Nougat
-            "7.1.1", // Nougat
-            "8.0.0", // Oreo
-            "8.1.0", // Oreo
-            "9",     // Pie
-            "10",    // Android 10
-            "11",    // Android 11
-            "12",     // Android 12
+            "5.0.1",
+            "6.0",
+            "7.0",
+            "7.1.1",
+            "8.0.0",
+            "8.1.0",
+            "9",
+            "10",
+            "11",
+            "12",
             "13",
             "14",
         )
@@ -316,36 +261,9 @@ object Utils {
         return androidVersionRelease[Random.nextInt(androidVersionRelease.size)]
     }
 
-    /**
-     * 拓展Modifier无点击效果点击方法
-     *
-     * @receiver Modifier
-     * @return Modifier
-     */
-    /*fun Modifier.clickableNoRipple(onClick: () -> Unit) = composed {
-        clickable(
-            indication = null,
-            interactionSource = remember { MutableInteractionSource() }
-        ) {
-            onClick()
-        }
-    }*/
-
-    /**
-     * 格式化时间戳
-     *
-     * @receiver 时间戳
-     * @return 格式化的时间
-     */
     fun Long.secondToDateString(pattern: String = "yyyy-MM-dd HH:mm:ss") =
         SimpleDateFormat(pattern, Locale.CHINA).format(Date(this))
 
-    /**
-     * 计算时间差
-     *
-     * @receiver old timestamp
-     * @param currentTime current timestamp
-     */
     fun Long.timeStampInterval(currentTime: Long): String {
         val calendarOld = Calendar.getInstance()
         val calendarNow = Calendar.getInstance()
@@ -376,12 +294,6 @@ object Utils {
         }
     }
 
-    /**
-     * 格式化富文本
-     *
-     * @receiver 原始文本
-     * @return 格式化后文本
-     */
     fun String.richToString(htmlCompat: Int = HtmlCompat.FROM_HTML_MODE_LEGACY) =
         HtmlCompat.fromHtml(this, htmlCompat).toString()
 }

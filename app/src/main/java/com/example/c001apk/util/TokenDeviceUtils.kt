@@ -20,7 +20,6 @@ import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONObject
 
-
 object TokenDeviceUtils {
 
     fun randHexString(@Suppress("SameParameterValue") n: Int): String {
@@ -74,10 +73,23 @@ object TokenDeviceUtils {
         return "v3" + Base64.encodeToString(("\$2y" + h.substring(3)).toByteArray(), F)
     }
 
+    private var cachedToken = ""
+    private var cachedDevice = ""
+    private var cachedAt = 0L
+
+    @Synchronized
     fun String.getTokenV3(): String {
+        val now = System.currentTimeMillis() / 1000
+        if (cachedToken.isNotEmpty() && cachedDevice == this && now - cachedAt < 60) {
+            return cachedToken
+        }
         val c = PrefManager.VERSION_CODE.toLongOrNull() ?: Constants.VERSION_CODE.toLong()
-        val t = System.currentTimeMillis() / 1000
-        for (i in 0L..15L) gen(this, t + i, c)?.let { return it }
+        for (i in 0L..15L) gen(this, now + i, c)?.let {
+            cachedToken = it
+            cachedDevice = this
+            cachedAt = now
+            return it
+        }
         throw IOException("token gen failed")
     }
 
@@ -89,7 +101,6 @@ object TokenDeviceUtils {
         return ByteArray(b.size) { (b[it].toInt() xor k[it % k.size].toInt()).toByte() }
     }
 
-    // 移植自 coolapk-desktop shuzilm.rs：向数盟申请合法 DUID
     private fun genDuid(): String? = runCatching {
         val r = ByteArray(76).also { SecureRandom().nextBytes(it) }
         fun h(a: Int, n: Int) = r.copyOfRange(a, a + n).joinToString("") { "%02x".format(it) }

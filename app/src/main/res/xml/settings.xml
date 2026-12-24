@@ -124,10 +124,6 @@
         android:title="下载管理"
         android:summary="系统下载队列" />
     <Preference
-        android:key="webAccess"
-        android:title="Web 访问"
-        android:summary="本机或局域网访问" />
-    <Preference
         android:key="startupShortcuts"
         android:title="启动与快捷键"
         android:summary="启动页、侧边栏与快捷键" />

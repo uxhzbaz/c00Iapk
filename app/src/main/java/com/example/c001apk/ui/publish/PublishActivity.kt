@@ -104,8 +104,14 @@ class PublishActivity : BaseActivity<ActivityCloudHistoryBinding>() {
                 optionsInput.text.clear()
             }
         })
-        binding.recyclerView.visibility = android.view.View.GONE
-        binding.swipeRefresh.addView(ScrollView(this).apply { addView(root) })
+        binding.swipeRefresh.removeAllViews()
+        binding.swipeRefresh.addView(
+            ScrollView(this).apply { addView(root) },
+            android.view.ViewGroup.LayoutParams(
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT
+            )
+        )
         restoreDraft()
         listOf(titleInput, messageInput, picInput, targetInput, optionsInput).forEach {
             it.addTextChangedListener(object : TextWatcher {

@@ -3,6 +3,7 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission
         android:name="android.permission.QUERY_ALL_PACKAGES"
@@ -456,9 +457,6 @@
             android:name=".ui.others.WebViewActivity"
             android:exported="false"
             android:process=":webview" />
-        <activity
-            android:name=".ui.web.WebAccessActivity"
-            android:exported="false" />
         <activity
             android:name=".ui.account.AccountCenterActivity"
             android:exported="false" />

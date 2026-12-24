@@ -25,8 +25,7 @@ class AboutActivity : AbsAboutActivity() {
         items.add(Category(getString(R.string.about)))
         items.add(
             Card(
-                "fake coolapk\n\n这软件能用，全靠借鉴 coolapk-desktop 和 c001apk_next。" +
-                    "\n感谢两个项目在接口、功能与交互上的探索。"
+                "fake coolapk\n\n这软件全靠借鉴 coolapk-desktop、c001apk_next"
             )
         )
 
@@ -62,9 +61,9 @@ class AboutActivity : AbsAboutActivity() {
         items.add(
             Contributor(
                 R.drawable.claude,
-                "Claude",
+                "各种AI",
                 "Maintainer",
-                "https://claude.ai"
+                "https://google.com"
             )
         )
 
@@ -80,7 +79,7 @@ class AboutActivity : AbsAboutActivity() {
                 "https://github.com/coolapk-desktop/coolapk-desktop"
             )
         )
-        items.add(Card("c001apk_next\n接口与功能借鉴致谢"))
+        items.add(Card("c001apk_next\n借鉴"))
         items.add(
             License(
                 "kotlin",

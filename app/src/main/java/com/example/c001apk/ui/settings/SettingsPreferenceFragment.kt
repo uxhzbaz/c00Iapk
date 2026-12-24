@@ -25,7 +25,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import com.example.c001apk.util.WebDavManager
-import com.example.c001apk.ui.web.WebAccessActivity
 import com.example.c001apk.ui.discover.CatalogActivity
 import com.example.c001apk.ui.account.AccountCenterActivity
 import androidx.preference.Preference
@@ -247,10 +246,6 @@ class SettingsPreferenceFragment : PreferenceFragmentCompat() {
                 }
                 true
             }
-        }
-        findPreference<Preference>("webAccess")?.setOnPreferenceClickListener {
-            IntentUtil.startActivity<WebAccessActivity>(requireContext()) {}
-            true
         }
         findPreference<Preference>("about")?.summary =
             "${BuildConfig.VERSION_NAME}(${BuildConfig.VERSION_CODE})"
