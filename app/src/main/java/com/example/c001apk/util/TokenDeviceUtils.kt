@@ -1,15 +1,11 @@
 package com.example.c001apk.util
 
 import android.content.Context
+import android.os.Build
 import android.util.Base64
 import com.example.c001apk.constant.Constants
 import com.example.c001apk.util.Utils.getMD5
 import java.io.IOException
-import com.example.c001apk.util.Utils.randomAndroidVersionRelease
-import com.example.c001apk.util.Utils.randomBrand
-import com.example.c001apk.util.Utils.randomDeviceModel
-import com.example.c001apk.util.Utils.randomManufacturer
-import com.example.c001apk.util.Utils.randomSdkInt
 import org.mindrot.jbcrypt.BCrypt
 import java.util.Random
 import java.io.ByteArrayOutputStream
@@ -37,12 +33,12 @@ object TokenDeviceUtils {
     fun getDeviceCode(regenerate: Boolean): String {
         if (regenerate) {
             PrefManager.apply {
-                MANUFACTURER = randomManufacturer()
-                BRAND = randomBrand()
-                MODEL = randomDeviceModel()
-                BUILDNUMBER = randHexString(16)
-                SDK_INT = randomSdkInt()
-                ANDROID_VERSION = randomAndroidVersionRelease()
+                MANUFACTURER = Build.MANUFACTURER
+                BRAND = Build.BRAND
+                MODEL = Build.MODEL
+                BUILDNUMBER = Build.DISPLAY
+                SDK_INT = Build.VERSION.SDK_INT.toString()
+                ANDROID_VERSION = Build.VERSION.RELEASE.orEmpty()
                 USER_AGENT =
                     "Dalvik/2.1.0 (Linux; U; Android $ANDROID_VERSION; ${MODEL} ${BUILDNUMBER}) (#Build; ${BRAND}; ${MODEL}; ${BUILDNUMBER}; $ANDROID_VERSION) +CoolMarket/${VERSION_NAME}-${VERSION_CODE}-${Constants.MODE}"
             }

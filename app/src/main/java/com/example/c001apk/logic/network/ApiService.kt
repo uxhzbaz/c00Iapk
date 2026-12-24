@@ -19,6 +19,7 @@ import com.example.c001apk.logic.model.UserProfileResponse
 import okhttp3.MultipartBody
 import okhttp3.ResponseBody
 import retrofit2.Call
+import retrofit2.http.Field
 import retrofit2.http.FieldMap
 import retrofit2.http.FormUrlEncoded
 import retrofit2.http.GET
@@ -338,6 +339,43 @@ interface ApiService {
         @Query("page") page: Int,
         @Query("lastItem") lastItem: String?
     ): Call<HomeFeedResponse>
+
+    @GET("/v6/collection/list")
+    fun getFeedCollectionOptions(
+        @Query("uid") uid: String = "",
+        @Query("id") id: String,
+        @Query("type") type: String = "feed",
+        @Query("showDefault") showDefault: Int = 1,
+        @Query("page") page: Int = 1,
+        @Query("firstItem") firstItem: String = "",
+        @Query("lastItem") lastItem: String = ""
+    ): Call<HomeFeedResponse>
+
+    @POST("/v6/collection/addItem")
+    @FormUrlEncoded
+    fun updateCollectionItem(
+        @Field("id") id: String,
+        @Field("cancelId") cancelId: String,
+        @Field("targetId") targetId: String,
+        @Field("type") type: String = "feed",
+        @Field("trace") trace: String = ""
+    ): Call<LikeReplyResponse>
+
+    @GET("/v6/account/loadConfig")
+    fun getLoadConfig(
+        @Query("key") key: String = "my_page_card_config",
+        @Query("refresh") refresh: Int = 0
+    ): Call<ResponseBody>
+
+    @GET("/v6/erShou/configList")
+    fun getSecondHandConfigs(
+        @Query("productId") productId: String
+    ): Call<ResponseBody>
+
+    @GET("/v6/erShou/getRecoveryPrice")
+    fun getRecoveryPrice(
+        @Query("configId") configId: String
+    ): Call<ResponseBody>
 
     @POST
     fun postDelete(

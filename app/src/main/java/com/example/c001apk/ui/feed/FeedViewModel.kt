@@ -443,6 +443,28 @@ class FeedViewModel @AssistedInject constructor(
         }
     }
 
+    suspend fun collectionOptions(): List<HomeFeedResponse.Data> =
+        withContext(Dispatchers.IO) {
+            var list = emptyList<HomeFeedResponse.Data>()
+            networkRepo.getFeedCollectionOptions(id).collect { result ->
+                list = result.getOrNull()?.data.orEmpty().filter {
+                    it.entityType == "collection" && !it.id.isNullOrEmpty()
+                }
+            }
+            list
+        }
+
+    suspend fun updateCloudFavorite(addIds: String, cancelIds: String): Boolean =
+        withContext(Dispatchers.IO) {
+            var ok = false
+            networkRepo.updateCollectionItem(addIds, cancelIds, id).collect { result ->
+                val response = result.getOrNull()
+                ok = response != null && (response.error == null || response.error == 0) &&
+                    (response.status == null || response.status == 0 || response.status == 1)
+            }
+            ok
+        }
+
     fun saveHistory(
         id: String,
         uid: String,

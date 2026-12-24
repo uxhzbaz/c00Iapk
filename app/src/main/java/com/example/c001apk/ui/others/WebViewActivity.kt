@@ -155,10 +155,8 @@ class WebViewActivity : BaseActivity<ActivityWebViewBinding>() {
             CookieManager.getInstance().apply {
                 setAcceptCookie(true)
                 setAcceptThirdPartyCookies(webView, true)
-                // 登录调试流程从干净 cookie 开始，避免旧登录态干扰
-                if (isLogin) removeAllCookies { }
-                // 跨子域（m/www/api 等）注入登录态 cookie；具体逻辑见 applyCoolapkCookies
-                if (PrefManager.isLogin) applyCoolapkCookies(url)
+                if (isLogin) removeAllCookies { flush() }
+                else if (PrefManager.isLogin) applyCoolapkCookies(url)
                 flush()
                 if (isLogin) {
                     appendLog(
@@ -227,7 +225,7 @@ class WebViewActivity : BaseActivity<ActivityWebViewBinding>() {
                         view: WebView?, url: String?, favicon: android.graphics.Bitmap?
                     ) {
                         super.onPageStarted(view, url, favicon)
-                        if (url != null && PrefManager.isLogin) applyCoolapkCookies(url)
+                        if (!isLogin && url != null && PrefManager.isLogin) applyCoolapkCookies(url)
                     }
 
                     override fun shouldOverrideUrlLoading(
@@ -366,6 +364,7 @@ class WebViewActivity : BaseActivity<ActivityWebViewBinding>() {
 
                     override fun onPageFinished(view: WebView?, url: String?) {
                         super.onPageFinished(view, url)
+                        if (!BuildConfig.DEBUG) return
                         view?.evaluateJavascript(
                             "javascript:(function(){" +
                             "if(window.eruda) return;" +
@@ -411,10 +410,12 @@ class WebViewActivity : BaseActivity<ActivityWebViewBinding>() {
                         binding.toolBar.title = title
                     }
                 }
-                // 注意：这里**不能**带 X-Requested-With: com.coolapk.market。
-                // 酷安 H5（m.coolapk.com）用它判定 ajax 请求，带上后整页会返回 JSON 片段
-                // （实测 myDevice / editProductOwner / report 等页面都是如此），WebView 只能显示原始 JSON。
-                loadUrl(url)
+                if (isLogin) {
+                    CookieManager.getInstance().removeAllCookies {
+                        CookieManager.getInstance().flush()
+                        post { loadUrl(url) }
+                    }
+                } else loadUrl(url)
             }
         }
     }

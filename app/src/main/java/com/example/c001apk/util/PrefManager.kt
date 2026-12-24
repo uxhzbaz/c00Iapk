@@ -1,6 +1,7 @@
 package com.example.c001apk.util
 
 import android.content.Context.MODE_PRIVATE
+import android.os.Build
 import android.content.SharedPreferences
 import androidx.appcompat.app.AppCompatDelegate
 import com.example.c001apk.MyApplication.Companion.context
@@ -113,32 +114,33 @@ object PrefManager {
         set(value) = pref.edit().putString("VERSION_CODE", value).apply()
 
     var MANUFACTURER: String
-        get() = pref.getString("MANUFACTURER", "")!!
+        get() = pref.getString("MANUFACTURER", "")!!.ifEmpty { Build.MANUFACTURER }
         set(value) = pref.edit().putString("MANUFACTURER", value).apply()
 
     var BRAND: String
-        get() = pref.getString("BRAND", "")!!
+        get() = pref.getString("BRAND", "")!!.ifEmpty { Build.BRAND }
         set(value) = pref.edit().putString("BRAND", value).apply()
 
     var MODEL: String
-        get() = pref.getString("MODEL", "")!!
+        get() = pref.getString("MODEL", "")!!.ifEmpty { Build.MODEL }
         set(value) = pref.edit().putString("MODEL", value).apply()
 
     var BUILDNUMBER: String
-        get() = pref.getString("BUILDNUMBER", "")!!
+        get() = pref.getString("BUILDNUMBER", "")!!.ifEmpty { Build.DISPLAY }
         set(value) = pref.edit().putString("BUILDNUMBER", value).apply()
 
     var SDK_INT: String
-        get() = pref.getString("SDK_INT", "")!!
+        get() = pref.getString("SDK_INT", "")!!.ifEmpty { Build.VERSION.SDK_INT.toString() }
         set(value) = pref.edit().putString("SDK_INT", value).apply()
 
     var ANDROID_VERSION: String
-        get() = pref.getString("ANDROID_VERSION", "")!!
+        get() = pref.getString("ANDROID_VERSION", "")!!.ifEmpty { Build.VERSION.RELEASE.orEmpty() }
         set(value) = pref.edit().putString("ANDROID_VERSION", value).apply()
 
         var USER_AGENT: String
-        get() = pref.getString("USER_AGENT", "")!!
-            .replace(Regex("\\+CoolMarket/\\S+$"), "+CoolMarket/$VERSION_NAME-$VERSION_CODE-${Constants.MODE}")
+        get() = pref.getString("USER_AGENT", "")!!.ifEmpty {
+                "Dalvik/2.1.0 (Linux; U; Android $ANDROID_VERSION; $MODEL $BUILDNUMBER) (#Build; $BRAND; $MODEL; $BUILDNUMBER; $ANDROID_VERSION) +CoolMarket/$VERSION_NAME-$VERSION_CODE-${Constants.MODE}"
+            }.replace(Regex("\\+CoolMarket/\\S+$"), "+CoolMarket/$VERSION_NAME-$VERSION_CODE-${Constants.MODE}")
         set(value) = pref.edit().putString("USER_AGENT", value).apply()
 
     var SZLMID: String

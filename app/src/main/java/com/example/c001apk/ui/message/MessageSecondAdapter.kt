@@ -10,6 +10,7 @@ import com.example.c001apk.databinding.ItemMessageMineBinding
 import com.example.c001apk.ui.collection.CollectionActivity
 import com.example.c001apk.ui.follow.FFFListActivity
 import com.example.c001apk.ui.history.CloudHistoryActivity
+import com.example.c001apk.ui.others.RecoveryFrequentActivity
 import com.example.c001apk.ui.others.WebViewActivity
 import com.example.c001apk.util.IntentUtil
 import com.example.c001apk.util.PrefManager
@@ -24,8 +25,9 @@ class MessageSecondAdapter : RecyclerView.Adapter<MessageSecondAdapter.SecondVie
             binding.apply {
                 equipmentLayout.setOnClickListener(this@SecondViewHolder)
                 historyLayout.setOnClickListener(this@SecondViewHolder)
+                freqLayout.setOnClickListener(this@SecondViewHolder)
+                recoveryLayout.setOnClickListener(this@SecondViewHolder)
                 if (PrefManager.isLogin) {
-                    freqLayout.setOnClickListener(this@SecondViewHolder)
                     favLayout.setOnClickListener(this@SecondViewHolder)
                     likeLayout.setOnClickListener(this@SecondViewHolder)
                     replyLayout.setOnClickListener(this@SecondViewHolder)
@@ -55,10 +57,14 @@ class MessageSecondAdapter : RecyclerView.Adapter<MessageSecondAdapter.SecondVie
 
                 R.id.freqLayout ->
                     if (PrefManager.isLogin) {
-                        IntentUtil.startActivity<FFFListActivity>(itemView.context) {
-                            putExtra("type", "recentHistory")
-                            putExtra("uid", PrefManager.uid)
+                        IntentUtil.startActivity<RecoveryFrequentActivity>(itemView.context) {
+                            putExtra("mode", "frequent")
                         }
+                    }
+
+                R.id.recoveryLayout ->
+                    IntentUtil.startActivity<RecoveryFrequentActivity>(itemView.context) {
+                        putExtra("mode", "recovery")
                     }
 
                 R.id.favLayout ->

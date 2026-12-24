@@ -131,6 +131,8 @@ data class HomeFeedResponse(
         @SerializedName("comment_general") val commentGeneral: String? = null,
         @SerializedName("device_info") val ratingDeviceInfo: String? = null,
         @SerializedName("buy_status") val buyStatus: Int? = null,
+        val isBeCollected: Int? = null,
+        val defaultCollected: Int? = null,
     ) : Parcelable
 
     /** 点评指向的产品 */
@@ -296,4 +298,3 @@ data class HomeFeedResponse(
     ) : Parcelable
 
 }
-

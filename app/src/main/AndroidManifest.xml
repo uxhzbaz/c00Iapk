@@ -457,6 +457,9 @@
             android:exported="false"
             android:process=":webview" />
         <activity
+            android:name=".ui.others.RecoveryFrequentActivity"
+            android:exported="false" />
+        <activity
             android:name=".ui.others.LivePhotoPlayerActivity"
             android:exported="false"
             android:theme="@style/Theme.LivePhotoPlayer" />

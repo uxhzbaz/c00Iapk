@@ -286,6 +286,18 @@ class NetworkRepo @Inject constructor(
         )
     }
 
+    suspend fun getFeedCollectionOptions(id: String) = fire {
+        Result.success(apiService.getFeedCollectionOptions(id = id).await())
+    }
+
+    suspend fun updateCollectionItem(
+        id: String,
+        cancelId: String,
+        targetId: String
+    ) = fire {
+        Result.success(apiService.updateCollectionItem(id, cancelId, targetId).await())
+    }
+
     suspend fun postDelete(url: String, id: String) = fire {
         Result.success(apiService.postDelete(url, id).await())
     }

@@ -366,8 +366,7 @@ class FeedFragment : BaseFragment<FragmentFeedBinding>() {
             val favorite = menu.findItem(R.id.favorite)
             lifecycleScope.launch(Dispatchers.Main) {
                 val isFavorite = viewModel.isFavorite(viewModel.id)
-                favorite.title = if (isFavorite) "取消收藏"
-                else "收藏"
+                favorite.title = if (isFavorite) "已收藏" else "收藏"
             }
             setOnMenuItemClickListener {
                 when (it.itemId) {
@@ -429,38 +428,70 @@ class FeedFragment : BaseFragment<FragmentFeedBinding>() {
 
                     R.id.favorite -> {
                         lifecycleScope.launch(Dispatchers.Main) {
-                            val isFavorite = favorite.title == "取消收藏"
-                            if (isFavorite) {
-                                viewModel.delete(viewModel.id)
-                                favorite.title = "收藏"
-                                requireContext().makeToast("已取消收藏")
-                            } else {
-                                try {
-                                    val fav = FeedEntity(
-                                        viewModel.id,
-                                        viewModel.feedUid.toString(),
-                                        viewModel.funame.toString(),
-                                        viewModel.avatar.toString(),
-                                        viewModel.device.toString(),
-                                        if (!viewModel.articleList.isNullOrEmpty())
-                                            viewModel.articleMsg.toString()
-                                        else {
-                                            with(viewModel.feedDataList?.getOrNull(0)?.message.toString()) {
-                                                if (this.length > 150) this.substring(0, 150)
-                                                else this
-                                            }
-                                        }, // 还未加载完会空指针
-                                        if (!viewModel.articleList.isNullOrEmpty()) viewModel.articleDateLine.toString()
-                                        else viewModel.feedDataList?.getOrNull(0)?.dateline.toString()
-                                    )
-                                    viewModel.insert(fav)
-                                    favorite.title = "取消收藏"
-                                    requireContext().makeToast("已收藏")
-                                } catch (e: Exception) {
-                                    e.printStackTrace()
-                                    requireContext().makeToast("请稍后再试")
-                                }
+                            val local = viewModel.isFavorite(viewModel.id)
+                            val cloud = if (PrefManager.isLogin)
+                                runCatching { viewModel.collectionOptions() }
+                                    .getOrDefault(emptyList())
+                            else emptyList()
+                            if (PrefManager.isLogin && cloud.isEmpty())
+                                requireContext().makeToast("云端收藏单加载失败")
+                            val names = arrayOf("本地收藏") + cloud.map {
+                                "云端 · ${it.title ?: "收藏单"}"
                             }
+                            val checked = BooleanArray(names.size) {
+                                if (it == 0) local else cloud[it - 1].isBeCollected == 1
+                            }
+                            MaterialAlertDialogBuilder(requireContext())
+                                .setTitle("收藏到")
+                                .setMultiChoiceItems(names, checked) { _, which, isChecked ->
+                                    checked[which] = isChecked
+                                }
+                                .setNegativeButton(android.R.string.cancel, null)
+                                .setPositiveButton(android.R.string.ok) { _, _ ->
+                                    lifecycleScope.launch(Dispatchers.Main) {
+                                        try {
+                                            if (checked[0] && !local) {
+                                                viewModel.insert(
+                                                    FeedEntity(
+                                                        viewModel.id,
+                                                        viewModel.feedUid.toString(),
+                                                        viewModel.funame.toString(),
+                                                        viewModel.avatar.toString(),
+                                                        viewModel.device.toString(),
+                                                        if (!viewModel.articleList.isNullOrEmpty())
+                                                            viewModel.articleMsg.toString()
+                                                        else with(
+                                                            viewModel.feedDataList?.getOrNull(0)?.message.toString()
+                                                        ) {
+                                                            if (length > 150) substring(0, 150) else this
+                                                        },
+                                                        if (!viewModel.articleList.isNullOrEmpty())
+                                                            viewModel.articleDateLine.toString()
+                                                        else viewModel.feedDataList?.getOrNull(0)?.dateline.toString()
+                                                    )
+                                                )
+                                            }
+                                            if (!checked[0] && local) viewModel.delete(viewModel.id)
+                                            val addIds = cloud.filterIndexed { index, item ->
+                                                checked[index + 1] && item.isBeCollected != 1
+                                            }.joinToString(",") { it.id!! }
+                                            val cancelIds = cloud.filterIndexed { index, item ->
+                                                !checked[index + 1] && item.isBeCollected == 1
+                                            }.joinToString(",") { it.id!! }
+                                            val ok = (addIds.isEmpty() && cancelIds.isEmpty()) ||
+                                                viewModel.updateCloudFavorite(addIds, cancelIds)
+                                            favorite.title =
+                                                if (checked.any { it }) "已收藏" else "收藏"
+                                            requireContext().makeToast(
+                                                if (ok) "收藏已更新" else "云端收藏失败"
+                                            )
+                                        } catch (e: Exception) {
+                                            e.printStackTrace()
+                                            requireContext().makeToast("请稍后再试")
+                                        }
+                                    }
+                                }
+                                .show()
                         }
                     }
 
