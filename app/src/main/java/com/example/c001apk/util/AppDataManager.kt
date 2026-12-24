@@ -134,6 +134,7 @@ object AppDataManager {
                         column == "isEnable" -> "1"
                         column == "position" -> index.toString()
                         column == "group" -> "'recent'"
+                        column == "pubDate" -> "'0'"
                         else -> "''"
                     }
                 }

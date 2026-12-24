@@ -14,7 +14,6 @@ import com.example.c001apk.databinding.ItemHistoryFeedBinding
 import com.example.c001apk.logic.model.FeedEntity
 import com.example.c001apk.util.PrefManager
 
-
 class HistoryAdapter(
     private val listener: ItemListener
 ) :
@@ -55,10 +54,10 @@ class HistoryAdapter(
             binding.setVariable(BR.id, id)
             binding.setVariable(BR.uid, uid)
             binding.setVariable(BR.listener, listener)
-            binding.setVariable(BR.username, data.uname)
+            binding.setVariable(BR.username, data.uname.ifEmpty { "动态 " + data.fid })
             binding.setVariable(BR.avatarUrl, data.avatar)
             binding.setVariable(BR.deviceTitle, data.device)
-            binding.setVariable(BR.dateline, data.pubDate.toLong())
+            binding.setVariable(BR.dateline, data.pubDate.toLongOrNull() ?: 0L)
             binding.setVariable(BR.messageContent, data.message)
             binding.executePendingBindings()
         }
@@ -73,7 +72,6 @@ class HistoryAdapter(
             ), listener
         )
     }
-
 
     override fun onBindViewHolder(holder: HistoryViewHolder, position: Int) {
         holder.bind(currentList[position])
