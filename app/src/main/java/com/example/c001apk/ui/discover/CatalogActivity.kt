@@ -332,10 +332,13 @@ class CatalogActivity : BaseActivity<ActivityCloudHistoryBinding>() {
 
     private fun parseRows(text: String): List<Row> {
         val root = JSONObject(text)
-        val data = root.optJSONArray("data")
-        if ((data == null || data.length() == 0) && root.optString("message").isNotEmpty()) {
+        val rawData = root.optJSONArray("data")
+        if ((rawData == null || rawData.length() == 0) &&
+            root.optString("message").isNotEmpty()
+        ) {
             throw IllegalStateException(root.optString("message"))
         }
+        val data = rawData
             ?: root.optJSONObject("data")?.let { obj ->
                 obj.optJSONArray("list") ?: obj.optJSONArray("entities")
                     ?: JSONArray().put(obj)
