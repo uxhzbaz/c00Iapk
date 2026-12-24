@@ -22,6 +22,16 @@ import javax.crypto.spec.SecretKeySpec
 
 object AppDataManager {
 
+    var lastError: String = ""
+        private set
+
+    private val DB_VERSIONS = mapOf(
+        "recent_emoji.db" to 2, "user_blacklist.db" to 2,
+        "topic_blacklist.db" to 2, "search_history.db" to 2,
+        "browse_history.db" to 1, "feed_favorite.db" to 2,
+        "home_menu.db" to 5, "recent_at_user.db" to 2
+    )
+
     private const val MAGIC = "C01E"
     private const val PBKDF2_ITER = 100_000
     private const val KEY_LEN = 256
@@ -72,7 +82,8 @@ object AppDataManager {
                 .use { db ->
                     db.rawQuery(
                         "SELECT sql FROM sqlite_master " +
-                            "WHERE sql IS NOT NULL AND name NOT LIKE 'sqlite_%'",
+                            "WHERE sql IS NOT NULL AND name NOT LIKE 'sqlite_%' " +
+                            "AND name != 'android_metadata'",
                         null
                     ).use { cursor ->
                         while (cursor.moveToNext()) {
@@ -92,6 +103,7 @@ object AppDataManager {
                 }
         }
         if (dump.isEmpty()) return
+        DB_VERSIONS[name]?.let { dump.append("PRAGMA user_version=").append(it).append(";\n") }
         zip.putNextEntry(ZipEntry("databases/$name.sql"))
         zip.write(dump.toString().toByteArray(Charsets.UTF_8))
         zip.closeEntry()
@@ -221,9 +233,20 @@ object AppDataManager {
                             File(dbFile.path + suffix).delete()
                         }
                         SQLiteDatabase.openOrCreateDatabase(dbFile, null).use { db ->
-                            sql.split(";\n").map { it.trim() }
-                                .filter { it.isNotEmpty() }
-                                .forEach { statement -> db.execSQL(statement) }
+                            db.beginTransaction()
+                            try {
+                                sql.split(";\n").map { it.trim() }
+                                    .filter { it.isNotEmpty() }
+                                    .filterNot {
+                                        it.contains("android_metadata", ignoreCase = true) &&
+                                            it.startsWith("CREATE", ignoreCase = true)
+                                    }
+                                    .forEach { statement -> db.execSQL(statement) }
+                                DB_VERSIONS[dbName]?.let { db.version = it }
+                                db.setTransactionSuccessful()
+                            } finally {
+                                db.endTransaction()
+                            }
                         }
                     } else {
                         target?.let {
@@ -237,7 +260,7 @@ object AppDataManager {
             }
         } ?: return false
         if (keepDeviceModel) restoreDeviceModel(context, savedModel, savedDevice)
-    }.isSuccess
+    }.onFailure { lastError = it.message ?: it.javaClass.simpleName }.isSuccess
 
     private fun restoreDeviceModel(context: Context, model: String, device: String) {
         val file = File(context.applicationInfo.dataDir, "shared_prefs/settings.xml")

@@ -87,7 +87,7 @@ class SettingsPreferenceFragment : PreferenceFragmentCompat() {
                     if (ok) {
                         AppDataManager.restartApp(requireContext())
                     } else {
-                        Toast.makeText(requireContext(), "恢复失败", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(requireContext(), "恢复失败：" + AppDataManager.lastError, Toast.LENGTH_LONG).show()
                     }
                 }
                 .show()
