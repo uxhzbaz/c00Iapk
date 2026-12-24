@@ -26,6 +26,7 @@ import com.example.c001apk.ui.carousel.CarouselActivity
 import com.example.c001apk.ui.discover.awaitCall
 import com.example.c001apk.ui.feed.FeedActivity
 import com.example.c001apk.ui.topic.TopicActivity
+import com.example.c001apk.util.ExpressiveUi
 import com.example.c001apk.util.ImageUtil
 import com.example.c001apk.util.IntentUtil
 import com.example.c001apk.util.NetWorkUtil
@@ -111,6 +112,16 @@ class MarketActivity : BaseActivity<ActivityCloudHistoryBinding>() {
             holder.sub.isVisible = row.sub.isNotEmpty()
             holder.icon.isVisible = row.icon.isNotEmpty()
             if (row.icon.isNotEmpty()) ImageUtil.showIMG(holder.icon, row.icon)
+            holder.itemView.background = ExpressiveUi.segmentedBackground(
+                position, rows.size, 0xFFF2F5F2.toInt(), dp(24).toFloat(), dp(6).toFloat()
+            )
+            (holder.itemView.layoutParams as? RecyclerView.LayoutParams)?.apply {
+                leftMargin = dp(16)
+                rightMargin = dp(16)
+                topMargin = dp(2)
+                bottomMargin = dp(2)
+            }
+            ExpressiveUi.pressAnimation(holder.itemView)
             holder.itemView.setOnClickListener { onRow(row) }
             holder.itemView.setOnLongClickListener {
                 onLongRow(row)
