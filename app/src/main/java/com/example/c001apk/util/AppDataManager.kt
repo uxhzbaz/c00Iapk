@@ -8,6 +8,7 @@ import java.io.File
 import java.io.InputStream
 import java.io.OutputStream
 import java.security.SecureRandom
+import java.util.zip.Deflater
 import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
@@ -43,8 +44,9 @@ object AppDataManager {
                 CipherOutputStream(raw, cipher)
             }
             ZipOutputStream(out).use { zip ->
+                zip.setLevel(Deflater.BEST_COMPRESSION)
                 val prefsFile = File(context.applicationInfo.dataDir, "shared_prefs/settings.xml")
-                addFile(zip, prefsFile, "shared_prefs/settings.xml")
+                addPrefsFile(zip, prefsFile)
 
                 val dbDir = context.getDatabasePath(DB_NAMES.first()).parentFile
                 DB_NAMES.forEach { name ->
@@ -58,7 +60,29 @@ object AppDataManager {
     private fun checkpoint(context: Context, name: String) = runCatching {
         SQLiteDatabase.openDatabase(
             context.getDatabasePath(name).path, null, SQLiteDatabase.OPEN_READWRITE
-        ).use { it.rawQuery("PRAGMA wal_checkpoint(TRUNCATE)", null).use { c -> c.moveToFirst() } }
+        ).use { db ->
+            db.rawQuery("PRAGMA wal_checkpoint(TRUNCATE)", null).use { c -> c.moveToFirst() }
+            db.execSQL("PRAGMA optimize")
+            db.execSQL("VACUUM")
+        }
+    }
+
+    private fun addPrefsFile(zip: ZipOutputStream, file: File) {
+        if (!file.exists()) return
+        val volatileKeys = listOf(
+            "lastCheck", "badge", "notificationCount", "cache", "temp", "draft_"
+        )
+        var text = file.readText()
+        volatileKeys.forEach { key ->
+            text = text.replace(
+                Regex("""\s*<(?:string|int|long|boolean|float) name="$key[^"]*"[^>]*(?:/>|>.*?</(?:string|int|long|boolean|float)>)"""),
+                ""
+            )
+        }
+        text = text.replace(Regex(">\s+<"), "><").trim()
+        zip.putNextEntry(ZipEntry("shared_prefs/settings.xml"))
+        zip.write(text.toByteArray(Charsets.UTF_8))
+        zip.closeEntry()
     }
 
     fun restore(

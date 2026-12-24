@@ -12,16 +12,92 @@
         <item name="android:windowNoTitle">true</item>
         <item name="windowActionBar">false</item>
         <item name="windowNoTitle">true</item>
-        <!-- Preference title -->
+
         <item name="android:textAppearanceListItem">?textAppearanceSubtitle1</item>
-        <!-- Preference category title -->
+
         <item name="android:colorAccent">?colorPrimary</item>
-        <!-- Preference switch -->
+
         <item name="android:colorControlActivated">?colorPrimary</item>
         <item name="actionOverflowMenuStyle">@style/OverflowMenu</item>
         <item name="preferenceTheme">@style/PreferenceThemeOverlay.Rikka.Material3.Mod</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="bottomSheetDialogTheme">@style/CustomBottomSheetDialog.Md3</item>
+        <item name="shapeAppearanceSmallComponent">@style/ShapeAppearance.C001apk.Small</item>
+        <item name="shapeAppearanceMediumComponent">@style/ShapeAppearance.C001apk.Medium</item>
+        <item name="shapeAppearanceLargeComponent">@style/ShapeAppearance.C001apk.Large</item>
+        <item name="materialCardViewStyle">@style/Widget.C001apk.Card</item>
+        <item name="materialButtonStyle">@style/Widget.C001apk.Button</item>
+        <item name="chipStyle">@style/Widget.C001apk.Chip</item>
+        <item name="textInputStyle">@style/Widget.C001apk.TextInput</item>
+        <item name="bottomNavigationStyle">@style/Widget.C001apk.BottomNavigation</item>
+        <item name="toolbarStyle">@style/Widget.C001apk.Toolbar</item>
+        <item name="tabStyle">@style/Widget.C001apk.Tab</item>
+        <item name="android:windowBackground">?attr/colorSurface</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightNavigationBar">true</item>
+    </style>
+
+    <style name="ShapeAppearance.C001apk.Small" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">16dp</item>
+    </style>
+
+    <style name="ShapeAppearance.C001apk.Medium" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">24dp</item>
+    </style>
+
+    <style name="ShapeAppearance.C001apk.Large" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">32dp</item>
+    </style>
+
+    <style name="Widget.C001apk.Card" parent="Widget.Material3.CardView.Filled">
+        <item name="cardCornerRadius">28dp</item>
+        <item name="cardElevation">0dp</item>
+        <item name="strokeWidth">0dp</item>
+        <item name="contentPadding">4dp</item>
+    </style>
+
+    <style name="Widget.C001apk.Button" parent="Widget.Material3.Button">
+        <item name="cornerRadius">24dp</item>
+        <item name="android:minHeight">52dp</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <style name="Widget.C001apk.Chip" parent="Widget.Material3.Chip.Assist">
+        <item name="chipCornerRadius">20dp</item>
+        <item name="chipMinHeight">40dp</item>
+    </style>
+
+    <style name="Widget.C001apk.TextInput" parent="Widget.Material3.TextInputLayout.OutlinedBox">
+        <item name="boxCornerRadiusTopStart">24dp</item>
+        <item name="boxCornerRadiusTopEnd">24dp</item>
+        <item name="boxCornerRadiusBottomStart">24dp</item>
+        <item name="boxCornerRadiusBottomEnd">24dp</item>
+    </style>
+
+    <style name="Widget.C001apk.BottomNavigation" parent="Widget.Material3.BottomNavigationView">
+        <item name="itemActiveIndicatorStyle">@style/ShapeAppearance.C001apk.Large</item>
+        <item name="labelVisibilityMode">labeled</item>
+        <item name="android:minHeight">72dp</item>
+    </style>
+
+    <style name="Widget.C001apk.Toolbar" parent="Widget.Material3.Toolbar">
+        <item name="android:minHeight">64dp</item>
+        <item name="titleTextAppearance">@style/TextAppearance.C001apk.ToolbarTitle</item>
+    </style>
+
+    <style name="TextAppearance.C001apk.ToolbarTitle" parent="TextAppearance.Material3.TitleLarge">
+        <item name="android:textStyle">bold</item>
+        <item name="android:textSize">22sp</item>
+    </style>
+
+    <style name="Widget.C001apk.Tab" parent="Widget.Material3.TabLayout">
+        <item name="tabIndicatorAnimationMode">elastic</item>
+        <item name="tabRippleColor">?attr/colorPrimaryContainer</item>
+        <item name="tabTextAppearance">@style/TextAppearance.Material3.TitleSmall</item>
     </style>
 
     <style name="PreferenceThemeOverlay.Rikka.Material3.Mod" parent="@style/PreferenceThemeOverlay">
@@ -56,7 +132,7 @@
     </style>
 
     <style name="iconMiniScrollCardRadius">
-        <item name="cornerSize">18dp</item>
+        <item name="cornerSize">28dp</item>
     </style>
 
     <style name="Widget.Material3.TabLayout.OnSurface.Trans" parent="Base.Widget.Material3.TabLayout.OnSurface">
@@ -64,12 +140,12 @@
     </style>
 
     <style name="searchTopicRadius">
-        <item name="cornerSize">12dp</item>
+        <item name="cornerSize">20dp</item>
     </style>
 
     <style name="textScrollImgRadius">
-        <item name="cornerSizeTopLeft">12dp</item>
-        <item name="cornerSizeTopRight">12dp</item>
+        <item name="cornerSizeTopLeft">24dp</item>
+        <item name="cornerSizeTopRight">24dp</item>
     </style>
 
     <style name="Theme.User" parent="Theme.Material3.DynamicColors.Light.Rikka">
@@ -93,10 +169,9 @@
 
     <style name="roundImageStyle">
         <item name="cornerFamily">rounded</item>
-        <item name="cornerSize">8dp</item>
+        <item name="cornerSize">20dp</item>
     </style>
 
-    <!-- 点评卡里的优点 / 缺点 / 总结 -->
     <style name="UserRatingComment">
         <item name="android:layout_width">0dp</item>
         <item name="android:layout_height">wrap_content</item>
@@ -108,7 +183,6 @@
         <item name="android:textColor">@color/white</item>
     </style>
 
-    <!-- 个人主页头部：数据行数字 -->
     <style name="UserStatNum">
         <item name="android:layout_width">wrap_content</item>
         <item name="android:layout_height">wrap_content</item>
@@ -117,7 +191,6 @@
         <item name="android:textStyle">bold</item>
     </style>
 
-    <!-- 个人主页头部：数据行标签 -->
     <style name="UserStatLabel">
         <item name="android:layout_width">wrap_content</item>
         <item name="android:layout_height">wrap_content</item>
@@ -128,7 +201,6 @@
         <item name="android:textSize">11sp</item>
     </style>
 
-    <!-- 个人主页头部：性别 / 地区 / 活跃 小胶囊 -->
     <style name="UserChip">
         <item name="android:layout_width">wrap_content</item>
         <item name="android:layout_height">wrap_content</item>
@@ -147,7 +219,6 @@
         <item name="colorPrimaryDark">#465C67</item>
     </style>
 
-    <!-- 实况照片播放器：全屏黑底、无标题栏 -->
     <style name="Theme.LivePhotoPlayer" parent="Theme.C001apk">
         <item name="android:windowBackground">@android:color/black</item>
         <item name="android:windowNoTitle">true</item>
@@ -214,7 +285,7 @@
     </style>
 
     <style name="ShapeAppearance.MaterialAlertDialog.Rounded" parent="">
-        <item name="cornerSize">12dp</item>
+        <item name="cornerSize">28dp</item>
     </style>
 
     <style name="user">
@@ -231,8 +302,8 @@
 
     <style name="CustomShapeAppearanceBottomSheetDialog" parent="">
         <item name="cornerFamily">rounded</item>
-        <item name="cornerSizeTopRight">16dp</item>
-        <item name="cornerSizeTopLeft">16dp</item>
+        <item name="cornerSizeTopRight">32dp</item>
+        <item name="cornerSizeTopLeft">32dp</item>
         <item name="cornerSizeBottomRight">0dp</item>
         <item name="cornerSizeBottomLeft">0dp</item>
     </style>
@@ -243,18 +314,18 @@
     </style>
 
     <style name="AppThemeTranslucent" parent="Theme.Material3.DynamicColors.DayNight.Rikka">
-        <!--设置dialog的背景-->
+
         <item name="android:windowBackground">@android:color/transparent</item>
-        <!--是否半透明-->
+
         <item name="android:windowIsTranslucent">true</item>
-        <!--背景是否模糊显示-->
+
         <item name="android:backgroundDimEnabled">true</item>
-        <!--设置无标题-->
+
         <item name="android:windowActionBar">false</item>
         <item name="android:windowNoTitle">true</item>
         <item name="windowActionBar">false</item>
         <item name="windowNoTitle">true</item>
-        <!--设置窗口内容不覆盖-->
+
         <item name="android:windowContentOverlay">@null</item>
     </style>
 

@@ -2,6 +2,18 @@ package com.example.c001apk.util
 
 object LivePhotoUtils {
 
+    private val resolvedCache = object : LinkedHashMap<String, String>(32, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, String>) =
+            size > 32
+    }
+
+    fun cachedVideoUrl(picUrl: String, liveId: String): String? =
+        synchronized(resolvedCache) { resolvedCache["$picUrl|$liveId"] }
+
+    fun cacheVideoUrl(picUrl: String, liveId: String, videoUrl: String) {
+        synchronized(resolvedCache) { resolvedCache["$picUrl|$liveId"] = videoUrl }
+    }
+
     private val LIVE_COVER_REGEX = Regex(
         """https?://\S*livepic\S*@\d+x\d+\.(?:jpg|jpeg|png|gif|webp)(?:[?#].*)?$""",
         RegexOption.IGNORE_CASE

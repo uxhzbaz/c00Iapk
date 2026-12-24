@@ -19,7 +19,6 @@ import com.example.c001apk.ui.others.WebViewActivity
 import com.example.c001apk.ui.topic.TopicActivity
 import com.example.c001apk.ui.user.UserActivity
 
-
 object NetWorkUtil {
 
     fun isWifiConnected(): Boolean {
@@ -76,7 +75,15 @@ object NetWorkUtil {
                     )
                 }
             }
-        } else if (replace.startsWith("#/feed/")) { // iconLinkGridCard-coolpic
+        } else if (replace.startsWith("#/board/") || replace.startsWith("#/apk/") ||
+            replace.startsWith("V11_") || replace.startsWith("V16_") ||
+            replace == "/user/dyhSubscribe"
+        ) {
+            IntentUtil.startActivity<CarouselActivity>(context) {
+                putExtra("title", title)
+                putExtra("url", url)
+            }
+        } else if (replace.startsWith("#/feed/")) {
             IntentUtil.startActivity<CarouselActivity>(context) {
                 putExtra("title", title)
                 putExtra("url", url)

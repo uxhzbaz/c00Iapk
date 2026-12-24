@@ -457,6 +457,30 @@
             android:exported="false"
             android:process=":webview" />
         <activity
+            android:name=".ui.web.WebAccessActivity"
+            android:exported="false" />
+        <activity
+            android:name=".ui.account.AccountCenterActivity"
+            android:exported="false" />
+        <activity
+            android:name=".ui.collection.CollectionManageActivity"
+            android:exported="false" />
+        <activity
+            android:name=".ui.collection.MyContentActivity"
+            android:exported="false" />
+        <activity
+            android:name=".ui.publish.PublishActivity"
+            android:exported="false" />
+        <activity
+            android:name=".ui.publish.ContentManageActivity"
+            android:exported="false" />
+        <activity
+            android:name=".ui.market.MarketActivity"
+            android:exported="false" />
+        <activity
+            android:name=".ui.discover.CatalogActivity"
+            android:exported="false" />
+        <activity
             android:name=".ui.others.RecoveryFrequentActivity"
             android:exported="false" />
         <activity

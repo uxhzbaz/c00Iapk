@@ -1,0 +1,329 @@
+package com.example.c001apk.ui.publish
+
+import android.content.Context
+import android.os.Bundle
+import android.text.Editable
+import android.text.TextWatcher
+import android.view.MenuItem
+import android.widget.ArrayAdapter
+import android.widget.Button
+import android.widget.EditText
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.Spinner
+import android.widget.TextView
+import androidx.lifecycle.lifecycleScope
+import com.example.c001apk.databinding.ActivityCloudHistoryBinding
+import com.example.c001apk.logic.network.ApiService
+import com.example.c001apk.logic.network.ApiServiceCreator
+import com.example.c001apk.logic.network.ServiceType
+import com.example.c001apk.ui.base.BaseActivity
+import com.example.c001apk.ui.discover.awaitCall
+import com.example.c001apk.util.PrefManager
+import com.example.c001apk.util.makeToast
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import org.json.JSONArray
+import org.json.JSONObject
+
+class PublishActivity : BaseActivity<ActivityCloudHistoryBinding>() {
+
+    private val api by lazy { ApiServiceCreator.create<ApiService>(ServiceType.API_SERVICE) }
+    private val editId by lazy { intent.getStringExtra("editId").orEmpty() }
+    private val types = listOf(
+        "feed" to "普通动态",
+        "article" to "图文文章",
+        "vote" to "投票",
+        "question" to "提问",
+        "answer" to "回答",
+        "forward" to "转发"
+    )
+    private lateinit var typeSpinner: Spinner
+    private lateinit var titleInput: EditText
+    private lateinit var messageInput: EditText
+    private lateinit var picInput: EditText
+    private lateinit var targetInput: EditText
+    private lateinit var optionsInput: EditText
+    private lateinit var statusText: TextView
+    private var original = JSONObject()
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        binding.toolBar.title = if (editId.isEmpty()) "发布" else "编辑动态"
+        setSupportActionBar(binding.toolBar)
+        supportActionBar?.setDisplayHomeAsUpEnabled(true)
+        binding.swipeRefresh.isEnabled = false
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(16), dp(20), dp(32))
+        }
+        typeSpinner = Spinner(this).apply {
+            adapter = ArrayAdapter(
+                this@PublishActivity,
+                android.R.layout.simple_spinner_dropdown_item,
+                types.map { it.second }
+            )
+            val initial = intent.getStringExtra("type").orEmpty()
+            val index = types.indexOfFirst { it.first == initial }
+            if (index >= 0) setSelection(index)
+            isEnabled = editId.isEmpty()
+        }
+        titleInput = input("标题（图文/投票/提问）")
+        messageInput = input("正文").apply { minLines = 8 }
+        picInput = input("图片 URL，逗号分隔")
+        targetInput = input("目标 ID（回答的问题 ID / 转发的动态 ID / 产品 ID）")
+        optionsInput = input("投票选项，每行一个；投票时长天数写在最后一行 #天数")
+        statusText = TextView(this).apply {
+            text = "草稿会自动保存"
+            alpha = 0.65f
+            setPadding(0, dp(8), 0, dp(8))
+        }
+        root.addView(typeSpinner)
+        root.addView(titleInput)
+        root.addView(messageInput)
+        root.addView(picInput)
+        root.addView(targetInput)
+        root.addView(optionsInput)
+        root.addView(statusText)
+        root.addView(Button(this).apply {
+            text = if (editId.isEmpty()) "发布" else "保存修改"
+            setOnClickListener { submit() }
+        })
+        root.addView(Button(this).apply {
+            text = "清除草稿"
+            setOnClickListener {
+                clearDraft()
+                titleInput.text.clear()
+                messageInput.text.clear()
+                picInput.text.clear()
+                targetInput.text.clear()
+                optionsInput.text.clear()
+            }
+        })
+        binding.recyclerView.visibility = android.view.View.GONE
+        binding.swipeRefresh.addView(ScrollView(this).apply { addView(root) })
+        restoreDraft()
+        listOf(titleInput, messageInput, picInput, targetInput, optionsInput).forEach {
+            it.addTextChangedListener(object : TextWatcher {
+                override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+                override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
+                override fun afterTextChanged(s: Editable?) = saveDraft()
+            })
+        }
+        if (editId.isNotEmpty()) loadOriginal()
+    }
+
+    override fun onOptionsItemSelected(item: MenuItem): Boolean {
+        if (item.itemId == android.R.id.home) finish()
+        return true
+    }
+
+    private fun input(hintText: String) = EditText(this).apply {
+        hint = hintText
+        setPadding(dp(4), dp(12), dp(4), dp(12))
+    }
+
+    private fun draftKey(): String {
+        val type = types[typeSpinner.selectedItemPosition].first
+        return "draft_${PrefManager.uid}_${if (editId.isEmpty()) type else "edit_$editId"}"
+    }
+
+    private fun saveDraft() {
+        val data = JSONObject()
+            .put("title", titleInput.text.toString())
+            .put("message", messageInput.text.toString())
+            .put("pic", picInput.text.toString())
+            .put("target", targetInput.text.toString())
+            .put("options", optionsInput.text.toString())
+            .put("time", System.currentTimeMillis())
+        getSharedPreferences("publish_drafts", Context.MODE_PRIVATE)
+            .edit().putString(draftKey(), data.toString()).apply()
+        statusText.text = "草稿已自动保存"
+    }
+
+    private fun restoreDraft() {
+        val text = getSharedPreferences("publish_drafts", Context.MODE_PRIVATE)
+            .getString(draftKey(), "").orEmpty()
+        if (text.isEmpty()) return
+        val data = runCatching { JSONObject(text) }.getOrNull() ?: return
+        titleInput.setText(data.optString("title"))
+        messageInput.setText(data.optString("message"))
+        picInput.setText(data.optString("pic"))
+        targetInput.setText(data.optString("target"))
+        optionsInput.setText(data.optString("options"))
+        statusText.text = "已恢复草稿"
+    }
+
+    private fun clearDraft() {
+        getSharedPreferences("publish_drafts", Context.MODE_PRIVATE)
+            .edit().remove(draftKey()).apply()
+        statusText.text = "草稿已清除"
+    }
+
+    private fun loadOriginal() {
+        lifecycleScope.launch {
+            runCatching {
+                withContext(Dispatchers.IO) {
+                    JSONObject(api.getFeedChangeDetail(editId).awaitCall().string())
+                        .optJSONObject("data") ?: JSONObject()
+                }
+            }.onSuccess { data ->
+                original = data
+                if (messageInput.text.isEmpty()) {
+                    messageInput.setText(
+                        data.optString("message_raw_input").ifEmpty { data.optString("message") }
+                    )
+                }
+                if (titleInput.text.isEmpty()) {
+                    titleInput.setText(
+                        data.optString("message_title").ifEmpty { data.optString("messageTitle") }
+                    )
+                }
+                if (picInput.text.isEmpty()) picInput.setText(data.optString("pic"))
+            }.onFailure { makeToast(it.message ?: "读取原动态失败") }
+        }
+    }
+
+    private fun baseForm(): HashMap<String, String> {
+        val form = HashMap<String, String>()
+        val keys = listOf(
+            "id", "message", "type", "pic", "status", "publish_status", "location",
+            "long_location", "latitude", "longitude", "media_url", "media_type",
+            "media_pic", "message_title", "message_brief", "extra_title", "extra_url",
+            "extra_key", "extra_pic", "extra_info", "message_cover", "original_type",
+            "is_editInDyh", "forwardid", "fid", "dyhId", "targetType", "productId",
+            "targetId", "location_city", "location_country", "disallow_reply",
+            "vote_score", "replyWithForward", "media_info", "insert_product_media",
+            "is_ks_doc", "goods_list_id", "is_html_article"
+        )
+        keys.forEach { form[it] = "" }
+        form["status"] = "1"
+        form["publish_status"] = "0"
+        form["latitude"] = "0.0"
+        form["longitude"] = "0.0"
+        form["media_type"] = "0"
+        form["original_type"] = "0"
+        form["is_editInDyh"] = "0"
+        form["disallow_reply"] = "0"
+        form["vote_score"] = "0"
+        form["replyWithForward"] = "0"
+        form["insert_product_media"] = "0"
+        form["is_ks_doc"] = "0"
+        form["is_html_article"] = "0"
+        return form
+    }
+
+    private fun submit() {
+        if (!PrefManager.isLogin) {
+            makeToast("请先登录")
+            return
+        }
+        val type = types[typeSpinner.selectedItemPosition].first
+        val title = titleInput.text.toString().trim()
+        val message = messageInput.text.toString().trim()
+        if (message.isEmpty()) {
+            makeToast("正文不能为空")
+            return
+        }
+        val form = baseForm()
+        if (editId.isNotEmpty()) {
+            val keys = original.keys()
+            while (keys.hasNext()) {
+                val key = keys.next()
+                val value = original.opt(key)
+                if (value is String || value is Number || value is Boolean) {
+                    form[key] = value.toString()
+                }
+            }
+            form["id"] = editId
+        }
+        form["message"] = message
+        form["pic"] = picInput.text.toString().trim()
+        form["message_title"] = title
+        when (type) {
+            "article" -> {
+                if (title.isEmpty()) {
+                    makeToast("图文标题不能为空")
+                    return
+                }
+                form["type"] = "feed"
+                form["is_html_article"] = "1"
+                form["message"] = JSONArray()
+                    .put(JSONObject().put("type", "text").put("message", message))
+                    .toString()
+                form["pic"] = ""
+                form["message_cover"] = picInput.text.toString().substringBefore(",").trim()
+            }
+            "vote" -> {
+                val lines = optionsInput.text.toString().lines().map { it.trim() }
+                    .filter { it.isNotEmpty() }
+                val durationLine = lines.lastOrNull()?.takeIf { it.startsWith("#") }
+                val options = if (durationLine == null) lines else lines.dropLast(1)
+                if (title.isEmpty() || options.size < 2) {
+                    makeToast("投票需要标题和至少两个选项")
+                    return
+                }
+                form["type"] = "vote"
+                options.take(10).forEachIndexed { index, option ->
+                    form["vote_option[$index]"] = option
+                }
+                form["vote_type"] = "1"
+                form["vote_min_select_num"] = "1"
+                form["vote_max_select_num"] = "1"
+                form["vote_end_time"] = when (durationLine?.removePrefix("#")?.toIntOrNull()) {
+                    1 -> "86400"
+                    30 -> "2592000"
+                    else -> "604800"
+                }
+                form["vote_show_author"] = "1"
+                form["vote_tag"] = ""
+                form["vote_page"] = ""
+            }
+            "question" -> {
+                if (title.isEmpty()) {
+                    makeToast("问题标题不能为空")
+                    return
+                }
+                form["type"] = "question"
+            }
+            "answer" -> {
+                form["type"] = "answer"
+                form["fid"] = targetInput.text.toString().trim()
+            }
+            "forward" -> {
+                form["type"] = "feed"
+                form["forwardid"] = targetInput.text.toString().trim()
+            }
+            else -> {
+                form["type"] = "feed"
+                val target = targetInput.text.toString().trim()
+                if (target.isNotEmpty()) {
+                    form["targetType"] = "product_phone"
+                    form["targetId"] = target
+                    form["productId"] = target
+                }
+            }
+        }
+        lifecycleScope.launch {
+            runCatching {
+                withContext(Dispatchers.IO) {
+                    if (editId.isEmpty()) api.postCreateFeedRaw(form).awaitCall().string()
+                    else api.postChangeFeed(form).awaitCall().string()
+                }
+            }.onSuccess { text ->
+                val root = JSONObject(text)
+                val messageText = root.optString("message")
+                if (messageText.isNotEmpty() && root.optJSONObject("data") == null) {
+                    makeToast(messageText)
+                } else {
+                    clearDraft()
+                    makeToast(if (editId.isEmpty()) "发布成功" else "修改已保存")
+                    finish()
+                }
+            }.onFailure { makeToast(it.message ?: "发布失败") }
+        }
+    }
+
+    private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
+}

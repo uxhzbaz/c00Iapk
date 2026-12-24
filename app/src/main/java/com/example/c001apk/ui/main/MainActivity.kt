@@ -1,6 +1,8 @@
 package com.example.c001apk.ui.main
 
+import android.content.Context
 import android.os.Bundle
+import android.view.KeyEvent
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.viewModels
 import androidx.coordinatorlayout.widget.CoordinatorLayout
@@ -13,8 +15,11 @@ import androidx.viewpager2.widget.ViewPager2
 import com.example.c001apk.R
 import com.example.c001apk.databinding.ActivityMainBinding
 import com.example.c001apk.ui.base.BaseActivity
+import com.example.c001apk.ui.discover.DiscoverFragment
 import com.example.c001apk.ui.home.HomeFragment
 import com.example.c001apk.ui.message.MessageFragment
+import com.example.c001apk.ui.publish.PublishActivity
+import com.example.c001apk.util.IntentUtil
 import com.example.c001apk.ui.settings.SettingsFragment
 import com.example.c001apk.util.ActivityCollector
 import com.example.c001apk.util.CookieUtil
@@ -54,11 +59,12 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), IOnBottomClickContaine
         binding.viewPager.apply {
             offscreenPageLimit = 2
             adapter = object : FragmentStateAdapter(this@MainActivity) {
-                override fun getItemCount() = 3
+                override fun getItemCount() = 4
                 override fun createFragment(position: Int): Fragment {
                     return when (position) {
                         0 -> HomeFragment()
-                        1 -> MessageFragment()
+                        1 -> DiscoverFragment()
+                        2 -> MessageFragment()
                         else -> SettingsFragment()
                     }
                 }
@@ -67,15 +73,21 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), IOnBottomClickContaine
             registerOnPageChangeCallback(object : ViewPager2.OnPageChangeCallback() {
                 override fun onPageSelected(position: Int) {
                     super.onPageSelected(position)
-                    when (position) {
-                        0 -> onBackPressedCallback.isEnabled = false
-                        1 -> onBackPressedCallback.isEnabled = true
-                        2 -> onBackPressedCallback.isEnabled = true
-                    }
+                    onBackPressedCallback.isEnabled = position != 0
                 }
             })
             isUserInputEnabled = false
             fixViewPager2Insets(this)
+            val startupTab = getSharedPreferences("app_settings", Context.MODE_PRIVATE)
+                .getInt("startup_tab", 0).coerceIn(0, 3)
+            if (startupTab != 0) {
+                setCurrentItem(startupTab, false)
+                navView.selectedItemId = when (startupTab) {
+                    1 -> R.id.navigation_discover
+                    2 -> R.id.navigation_message
+                    else -> R.id.navigation_setting
+                }
+            }
         }
 
         navView.apply {
@@ -92,8 +104,12 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), IOnBottomClickContaine
                             binding.viewPager.setCurrentItem(0, true)
                     }
 
-                    R.id.navigation_message -> {
+                    R.id.navigation_discover -> {
                         binding.viewPager.setCurrentItem(1, true)
+                    }
+
+                    R.id.navigation_message -> {
+                        binding.viewPager.setCurrentItem(2, true)
                         if (CookieUtil.badge != 0) {
                             CookieUtil.badge = 0
                             navView.removeBadge(R.id.navigation_message)
@@ -101,13 +117,13 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), IOnBottomClickContaine
                     }
 
                     R.id.navigation_setting -> {
-                        binding.viewPager.setCurrentItem(2, true)
+                        binding.viewPager.setCurrentItem(3, true)
                     }
 
                 }
                 true
             }
-            setOnClickListener { /*Do nothing*/ }
+            setOnClickListener {   }
             if (this is BottomNavigationView) {
                 fixBottomNavigationViewInsets(this)
             }
@@ -117,7 +133,7 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), IOnBottomClickContaine
 
     fun openSettings() {
         navView.selectedItemId = R.id.navigation_setting
-        binding.viewPager.setCurrentItem(2, true)
+        binding.viewPager.setCurrentItem(3, true)
     }
 
     private fun initObserve() {
@@ -177,15 +193,9 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), IOnBottomClickContaine
         }
     }
 
-    // from LibChecker
-    /**
-     * 覆盖掉 BottomNavigationView 内部的 OnApplyWindowInsetsListener 并避免其被软键盘顶起来
-     * @see BottomNavigationView.applyWindowInsets
-     */
     private fun fixBottomNavigationViewInsets(view: BottomNavigationView) {
         ViewCompat.setOnApplyWindowInsetsListener(view) { _, windowInsets ->
-            // 这里不直接使用 windowInsets.getInsets(WindowInsetsCompat.Type.navigationBars())
-            // 因为它的结果可能受到 insets 传播链上层某环节的影响，出现了错误的 navigationBarsInsets
+
             val navigationBarsInsets =
                 ViewCompat.getRootWindowInsets(view)
                     ?.getInsets(WindowInsetsCompat.Type.systemBars())
@@ -196,9 +206,30 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), IOnBottomClickContaine
 
     private fun fixViewPager2Insets(view: ViewPager2) {
         ViewCompat.setOnApplyWindowInsetsListener(view) { _, windowInsets ->
-            /* Do nothing */
+
             windowInsets
         }
+    }
+
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (event.action == KeyEvent.ACTION_DOWN && event.isCtrlPressed) {
+            val page = when (event.keyCode) {
+                KeyEvent.KEYCODE_1 -> 0
+                KeyEvent.KEYCODE_2 -> 1
+                KeyEvent.KEYCODE_3 -> 2
+                KeyEvent.KEYCODE_4 -> 3
+                else -> -1
+            }
+            if (page >= 0) {
+                binding.viewPager.setCurrentItem(page, true)
+                return true
+            }
+            if (event.keyCode == KeyEvent.KEYCODE_N) {
+                IntentUtil.startActivity<PublishActivity>(this) {}
+                return true
+            }
+        }
+        return super.dispatchKeyEvent(event)
     }
 
     override fun onDestroy() {

@@ -23,7 +23,12 @@ class AboutActivity : AbsAboutActivity() {
 
     override fun onItemsCreated(items: MutableList<Any>) {
         items.add(Category(getString(R.string.about)))
-        items.add(Card("fake coolapk"))
+        items.add(
+            Card(
+                "fake coolapk\n\n这软件能用，全靠借鉴 coolapk-desktop 和 c001apk_next。" +
+                    "\n感谢两个项目在接口、功能与交互上的探索。"
+            )
+        )
 
         items.add(Category(getString(R.string.about_developer)))
         items.add(
@@ -67,6 +72,15 @@ class AboutActivity : AbsAboutActivity() {
         items.add(Card("Github\nhttps://github.com/uxhzbaz/c00Iapk"))
 
         items.add(Category(getString(R.string.about_open_source)))
+        items.add(
+            License(
+                "coolapk-desktop",
+                "coolapk-desktop",
+                License.MIT,
+                "https://github.com/coolapk-desktop/coolapk-desktop"
+            )
+        )
+        items.add(Card("c001apk_next\n接口与功能借鉴致谢"))
         items.add(
             License(
                 "kotlin",

@@ -29,7 +29,6 @@ import retrofit2.http.Part
 import retrofit2.http.Query
 import retrofit2.http.Url
 
-
 interface ApiService {
 
     @GET("/v6/main/indexV8")
@@ -41,6 +40,321 @@ interface ApiService {
         @Query("lastItem") lastItem: String?,
         @Query("ids") ids: String = "",
     ): Call<HomeFeedResponse>
+
+    @GET("/v6/main/init")
+    fun getMainInit(): Call<ResponseBody>
+
+    @GET("/v6/apk/realRankList")
+    fun getApkRankList(
+        @Query("apkType") apkType: String,
+        @Query("page") page: Int,
+        @Query("lastItem") lastItem: String?
+    ): Call<ResponseBody>
+
+    @GET("/v6/apk/categoryList")
+    fun getApkCategories(@Query("apkType") apkType: String): Call<ResponseBody>
+
+    @GET("/v6/apk/index")
+    fun getApkCategoryIndex(
+        @Query("apkType") apkType: String,
+        @Query("rankType") rankType: String,
+        @Query("page") page: Int,
+        @Query("lastItem") lastItem: String?,
+        @Query("listType") listType: String = "cat",
+        @Query("catId") catId: String
+    ): Call<ResponseBody>
+
+    @GET("/v6/apk/search")
+    fun getApkCategoryTag(
+        @Query("apkType") apkType: String,
+        @Query("rankType") rankType: String,
+        @Query("page") page: Int,
+        @Query("lastItem") lastItem: String?,
+        @Query("searchType") searchType: String = "tag",
+        @Query("tag") tag: String
+    ): Call<ResponseBody>
+
+    @GET("/v6/apk/search")
+    fun searchApksByDeveloper(
+        @Query("searchType") searchType: String = "developer",
+        @Query("developer") developer: String,
+        @Query("page") page: Int,
+        @Query("lastItem") lastItem: String?
+    ): Call<ResponseBody>
+
+    @GET("/v6/apk/giftList")
+    fun getApkGiftList(
+        @Query("page") page: Int,
+        @Query("lastItem") lastItem: String?
+    ): Call<ResponseBody>
+
+    @GET("/v6/apk/getGift")
+    fun claimApkGift(@Query("docId") docId: String): Call<ResponseBody>
+
+    @GET("/v6/product/brandList")
+    fun getProductBrandList(): Call<ResponseBody>
+
+    @GET("/v6/product/categoryList")
+    fun getProductCategoryList(): Call<ResponseBody>
+
+    @GET("/v6/goods/search")
+    fun searchGoods(
+        @Query("keyword") keyword: String,
+        @Query("sortName") sortName: String = "",
+        @Query("sort") sort: String = "",
+        @Query("isCoupon") isCoupon: Int = 0,
+        @Query("page") page: Int
+    ): Call<ResponseBody>
+
+    @GET("/v6/goodsList/list")
+    fun getGoodsList(
+        @Query("uid") uid: String,
+        @Query("goodsId") goodsId: String,
+        @Query("page") page: Int
+    ): Call<ResponseBody>
+
+    @GET("/v6/event/list")
+    fun getEventList(@Query("page") page: Int): Call<ResponseBody>
+
+    @GET("/v6/event/detail")
+    fun getEventDetail(@Query("id") id: String): Call<ResponseBody>
+
+    @GET("/v6/live/follow")
+    fun followLive(@Query("id") id: String): Call<ResponseBody>
+
+    @GET("/v6/live/unFollow")
+    fun unfollowLive(@Query("id") id: String): Call<ResponseBody>
+
+    @GET("/v6/album/list")
+    fun getAlbumList(
+        @Query("listType") listType: String,
+        @Query("page") page: Int
+    ): Call<ResponseBody>
+
+    @GET("/v6/album/search")
+    fun searchAlbums(
+        @Query("q") query: String,
+        @Query("page") page: Int
+    ): Call<ResponseBody>
+
+    @GET("/v6/album/detail")
+    fun getAlbumDetail(@Query("id") id: String): Call<ResponseBody>
+
+    @GET("/v6/user/productAlbumList")
+    fun getProductAlbums(
+        @Query("uid") uid: String,
+        @Query("page") page: Int
+    ): Call<ResponseBody>
+
+    @POST("/v6/productAlbum/create")
+    @FormUrlEncoded
+    fun createProductAlbum(@FieldMap data: HashMap<String, String>): Call<ResponseBody>
+
+    @GET("/v6/erShou/brandList")
+    fun getSecondHandBrandList(): Call<ResponseBody>
+
+    @GET("/v6/erShou/productList")
+    fun getSecondHandProductList(
+        @Query("id") id: String,
+        @Query("listType") listType: String,
+        @Query("page") page: Int,
+        @Query("firstItem") firstItem: String,
+        @Query("lastItem") lastItem: String
+    ): Call<ResponseBody>
+
+    @GET("/v6/erShou/agreement")
+    fun secondHandAgreement(@Query("action") action: String = ""): Call<ResponseBody>
+
+    @POST("/v6/erShou/changeStatus")
+    @FormUrlEncoded
+    fun changeSecondHandStatus(
+        @Field("id") id: String,
+        @Field("status") status: String
+    ): Call<ResponseBody>
+
+    @POST("/v6/feed/createFeed")
+    @FormUrlEncoded
+    fun postCreateFeedRaw(@FieldMap data: HashMap<String, String>): Call<ResponseBody>
+
+    @GET("/v6/feed/changeDetail")
+    fun getFeedChangeDetail(
+        @Query("id") id: String,
+        @Query("rid") rid: String = "",
+        @Query("noticeId") noticeId: String = "",
+        @Query("fromApi") fromApi: String = ""
+    ): Call<ResponseBody>
+
+    @POST("/v6/feed/changeFeed")
+    @FormUrlEncoded
+    fun postChangeFeed(@FieldMap data: HashMap<String, String>): Call<ResponseBody>
+
+    @POST("/v6/feed/deleteFeed")
+    fun deleteFeed(@Query("id") id: String): Call<ResponseBody>
+
+    @POST("/v6/feed/deleteReply")
+    fun deleteReply(@Query("id") id: String): Call<ResponseBody>
+
+    @POST("/v6/feed/addTopToNode")
+    @FormUrlEncoded
+    fun addTopToNode(
+        @Field("nodeType") nodeType: String,
+        @Field("nodeId") nodeId: String,
+        @Field("feedId") feedId: String
+    ): Call<ResponseBody>
+
+    @POST("/v6/feed/cancelTopFromNode")
+    @FormUrlEncoded
+    fun cancelTopFromNode(
+        @Field("nodeType") nodeType: String,
+        @Field("nodeId") nodeId: String,
+        @Field("feedId") feedId: String
+    ): Call<ResponseBody>
+
+    @GET("/v6/feed/spamFeedList")
+    fun getSpamFeedList(
+        @Query("type") type: String = "feed",
+        @Query("channel") channel: String = "feed",
+        @Query("spamType") spamType: String = "feed",
+        @Query("subType") subType: String = "feed",
+        @Query("page") page: Int
+    ): Call<ResponseBody>
+
+    @GET("/v6/feed/replyList")
+    fun getHiddenReplies(
+        @Query("id") id: String,
+        @Query("listType") listType: String = "",
+        @Query("page") page: Int,
+        @Query("discussMode") discussMode: Int = 0,
+        @Query("feedType") feedType: String = "feed_reply",
+        @Query("blockStatus") blockStatus: Int = 4,
+        @Query("fromFeedAuthor") fromFeedAuthor: Int = 0
+    ): Call<ResponseBody>
+
+    @POST("/v6/feed/hideReply")
+    fun hideReply(@Query("id") id: String): Call<ResponseBody>
+
+    @POST("/v6/feed/resumeHideReply")
+    fun resumeHideReply(@Query("id") id: String): Call<ResponseBody>
+
+    @GET("/v6/collection/list")
+    fun getCollectionList(
+        @Query("uid") uid: String,
+        @Query("showDefault") showDefault: Int = 1,
+        @Query("page") page: Int,
+        @Query("firstItem") firstItem: String,
+        @Query("lastItem") lastItem: String
+    ): Call<ResponseBody>
+
+    @GET("/v6/collection/itemlist")
+    fun getCollectionItems(
+        @Query("id") id: String,
+        @Query("page") page: Int,
+        @Query("firstItem") firstItem: String,
+        @Query("lastItem") lastItem: String,
+        @Query("listType") listType: String = "allFeedType"
+    ): Call<ResponseBody>
+
+    @POST("/v6/collection/create")
+    @FormUrlEncoded
+    fun createCollection(
+        @Field("title") title: String,
+        @Field("description") description: String,
+        @Field("pic") pic: String,
+        @Field("isOpen") isOpen: Int,
+        @Field("sourceId") sourceId: String = ""
+    ): Call<ResponseBody>
+
+    @POST("/v6/collection/update")
+    @FormUrlEncoded
+    fun updateCollection(
+        @Field("id") id: String,
+        @Field("title") title: String,
+        @Field("description") description: String,
+        @Field("pic") pic: String,
+        @Field("isOpen") isOpen: Int
+    ): Call<ResponseBody>
+
+    @POST("/v6/collection/delete")
+    @FormUrlEncoded
+    fun deleteCollection(@Field("id") id: String): Call<ResponseBody>
+
+    @POST("/v6/collection/removeItem")
+    @FormUrlEncoded
+    fun removeCollectionItem(@Field("itemId") itemId: String): Call<ResponseBody>
+
+    @POST("/v6/collection/topItem")
+    @FormUrlEncoded
+    fun topCollectionItem(
+        @Field("itemId") itemId: String,
+        @Field("top") top: Int
+    ): Call<ResponseBody>
+
+    @POST("/v6/collection/removeUnUseItem")
+    @FormUrlEncoded
+    fun clearCollectionInvalid(@Field("colId") colId: String): Call<ResponseBody>
+
+    @GET("/v6/collection/follow")
+    fun followCollection(@Query("id") id: String): Call<ResponseBody>
+
+    @GET("/v6/collection/unFollow")
+    fun unfollowCollection(@Query("id") id: String): Call<ResponseBody>
+
+    @GET("/v6/user/albumList")
+    fun getUserAlbums(
+        @Query("uid") uid: String,
+        @Query("page") page: Int
+    ): Call<ResponseBody>
+
+    @GET("/v6/user/giftList")
+    fun getMyGiftList(
+        @Query("uid") uid: String,
+        @Query("page") page: Int,
+        @Query("lastItem") lastItem: String
+    ): Call<ResponseBody>
+
+    @GET("/v6/user/delGift")
+    fun deleteMyGift(
+        @Query("docId") docId: String,
+        @Query("gift") gift: String
+    ): Call<ResponseBody>
+
+    @GET("/v6/user/editorDyhList")
+    fun getEditorDyhList(
+        @Query("showNews") showNews: Int = 1,
+        @Query("showType") showType: Int = 1,
+        @Query("page") page: Int
+    ): Call<ResponseBody>
+
+    @GET("/v6/account/checkLoginInfo")
+    fun checkLoginInfo(@Query("checkInit") checkInit: Int = 1): Call<ResponseBody>
+
+    @GET("/v6/account/loadConfig")
+    fun loadAccountConfig(@Query("key") key: String): Call<ResponseBody>
+
+    @POST("/v6/account/updateConfig")
+    @FormUrlEncoded
+    fun updateAccountConfig(
+        @Field("key") key: String,
+        @Field("value") value: String
+    ): Call<ResponseBody>
+
+    @GET("/v6/notificationV18/list")
+    fun getNotificationList(@Query("page") page: Int): Call<ResponseBody>
+
+    @POST("/v6/notification/clearCount")
+    @FormUrlEncoded
+    fun clearNotificationCount(@Field("type") type: String = "notification"): Call<ResponseBody>
+
+    @POST("/v6/notificationV18/deleteAll")
+    @FormUrlEncoded
+    fun deleteAllNotifications(@Field("type") type: String = "notification"): Call<ResponseBody>
+
+    @POST("/v6/notificationV18/read")
+    @FormUrlEncoded
+    fun readNotification(
+        @Field("id") id: String,
+        @Field("type") type: String
+    ): Call<ResponseBody>
 
     @GET("/v6/feed/detail")
     fun getFeedContent(
@@ -93,7 +407,6 @@ interface ApiService {
         @Query("lastItem") lastItem: String?
     ): Call<HomeFeedResponse>
 
-    /** 个人主页「图文」tab */
     @GET("/v6/user/htmlFeedList")
     fun getUserHtmlFeed(
         @Query("uid") uid: String,
@@ -101,7 +414,6 @@ interface ApiService {
         @Query("lastItem") lastItem: String?
     ): Call<HomeFeedResponse>
 
-    /** 个人主页「问答」tab */
     @GET("/v6/user/questionAndAnswerList")
     fun getUserQuestionAndAnswer(
         @Query("uid") uid: String,
@@ -109,9 +421,6 @@ interface ApiService {
         @Query("lastItem") lastItem: String?
     ): Call<HomeFeedResponse>
 
-    // ===== 云端浏览历史 =====
-
-    /** 酷安云端浏览历史（打开详情接口时服务端自动记录，无需显式上报） */
     @GET("/v6/user/hitHistoryList")
     fun getHitHistoryList(
         @Query("page") page: Int,
@@ -419,7 +728,7 @@ interface ApiService {
 
     @GET("/v6/notification/checkCount")
     fun checkCount(): Call<CheckCountResponse>
-    
+
     @GET("/v6/feed/changeHistoryList")
     fun getChangeHistory(@Query("id") id: String): Call<ResponseBody>
     @GET("/v6/feed/replyDetail")

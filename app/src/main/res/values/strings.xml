@@ -1,6 +1,7 @@
 <resources>
     <string name="app_name">c001apk</string>
     <string name="tab_home">首页</string>
+    <string name="tab_discover">发现</string>
     <string name="tab_message">消息</string>
     <string name="tab_setting">设置</string>
     <string name="search">搜索</string>
@@ -25,7 +26,6 @@
     <string name="follow_system">跟随系统</string>
     <string name="dark_theme_follow_system">@string/follow_system</string>
 
-    <!-- Colors -->
     <string name="color_default">默认</string>
     <string name="color_sakura">樱花</string>
     <string name="color_red">红色</string>
