@@ -34,6 +34,10 @@ import com.example.c001apk.util.ImageUtil.getImageDimensionsAndMD5
 import com.example.c001apk.util.ossUpload
 import com.google.gson.Gson
 import java.util.UUID
+import android.content.Intent
+import android.widget.GridLayout
+import com.example.c001apk.ui.feed.reply.attopic.AtTopicActivity
+import com.example.c001apk.util.EmojiUtils
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -65,6 +69,13 @@ class PublishActivity : BaseActivity<ActivityCloudHistoryBinding>() {
     private val pickedTypes = mutableListOf<String>()
     private val pickedMd5 = mutableListOf<ByteArray?>()
     private val pickedModels = mutableListOf<OSSUploadPrepareModel>()
+    private val atTopicLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode == RESULT_OK) {
+            result.data?.getStringExtra("data")?.let { insertAtCursor(it) }
+        }
+    }
     private val pickImages = registerForActivityResult(
         ActivityResultContracts.PickMultipleVisualMedia(9)
     ) { uris ->
@@ -131,6 +142,7 @@ class PublishActivity : BaseActivity<ActivityCloudHistoryBinding>() {
             alpha = 0.65f
             setPadding(0, dp(8), 0, dp(8))
         }
+        typeSpinner.visibility = android.view.View.GONE
         root.addView(typeSpinner)
         root.addView(titleInput)
         root.addView(messageInput)
@@ -157,13 +169,17 @@ class PublishActivity : BaseActivity<ActivityCloudHistoryBinding>() {
             setPadding(0, dp(8), 0, dp(8))
         }
         listOf(
-            com.example.c001apk.R.drawable.ic_emoji to { insertAtCursor("[表情]") },
+            com.example.c001apk.R.drawable.ic_emoji to { showEmojiPanel() },
             com.example.c001apk.R.drawable.ic_image to {
                 pickImages.launch(
                     PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
                 )
             },
-            com.example.c001apk.R.drawable.ic_at to { insertAtCursor("@") },
+            com.example.c001apk.R.drawable.ic_at to {
+                atTopicLauncher.launch(
+                    Intent(this, AtTopicActivity::class.java).putExtra("type", "user")
+                )
+            },
             com.example.c001apk.R.drawable.ic_keyboard to {
                 val imm = getSystemService(android.content.Context.INPUT_METHOD_SERVICE)
                     as android.view.inputmethod.InputMethodManager
@@ -172,6 +188,7 @@ class PublishActivity : BaseActivity<ActivityCloudHistoryBinding>() {
         ).forEach { (icon, action) ->
             iconBar.addView(ImageButton(this).apply {
                 setImageResource(icon)
+                setColorFilter(0xFF333333.toInt())
                 background = null
                 setPadding(dp(16), dp(10), dp(16), dp(10))
                 setOnClickListener { action() }
@@ -181,7 +198,12 @@ class PublishActivity : BaseActivity<ActivityCloudHistoryBinding>() {
             text = "#"
             textSize = 24f
             gravity = Gravity.CENTER
-            setOnClickListener { insertAtCursor("#") }
+            setOnClickListener {
+                atTopicLauncher.launch(
+                    Intent(this@PublishActivity, AtTopicActivity::class.java)
+                        .putExtra("type", "topic")
+                )
+            }
         }, LinearLayout.LayoutParams(0, -2, 1f))
         root.addView(iconBar)
         root.addView(statusText)
@@ -303,6 +325,32 @@ class PublishActivity : BaseActivity<ActivityCloudHistoryBinding>() {
                 withContext(Dispatchers.Main) { makeToast("图片上传失败") }
             }
         }
+    }
+
+    private fun showEmojiPanel() {
+        val grid = GridLayout(this).apply {
+            columnCount = 6
+            setPadding(dp(16), dp(16), dp(16), dp(16))
+        }
+        val dialog = MaterialAlertDialogBuilder(this)
+            .setTitle("选择表情")
+            .setView(ScrollView(this).apply { addView(grid) })
+            .create()
+        EmojiUtils.emojiMap.entries.drop(4).forEach { (name, res) ->
+            grid.addView(ImageView(this).apply {
+                setImageResource(res)
+                layoutParams = GridLayout.LayoutParams().apply {
+                    width = dp(48)
+                    height = dp(48)
+                    setMargins(dp(4), dp(4), dp(4), dp(4))
+                }
+                setOnClickListener {
+                    insertAtCursor(name)
+                    dialog.dismiss()
+                }
+            })
+        }
+        dialog.show()
     }
 
     private fun insertAtCursor(text: String) {
