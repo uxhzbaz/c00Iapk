@@ -196,7 +196,7 @@ class AccountCenterActivity : BaseActivity<ActivityCloudHistoryBinding>() {
                 lifecycleScope.launch {
                     val ok = runCatching {
                         withContext(Dispatchers.IO) {
-                            api.checkLoginInfo().awaitCall().string()
+                            api.checkLoginInfo(1).awaitCall().string()
                         }
                     }.isSuccess
                     makeToast(if (ok) "Cookie 登录成功" else "Cookie 已保存，校验未通过")

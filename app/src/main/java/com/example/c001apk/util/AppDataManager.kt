@@ -79,7 +79,7 @@ object AppDataManager {
                 ""
             )
         }
-        text = text.replace(Regex(">\s+<"), "><").trim()
+        text = text.replace(Regex(">\\s+<"), "><").trim()
         zip.putNextEntry(ZipEntry("shared_prefs/settings.xml"))
         zip.write(text.toByteArray(Charsets.UTF_8))
         zip.closeEntry()

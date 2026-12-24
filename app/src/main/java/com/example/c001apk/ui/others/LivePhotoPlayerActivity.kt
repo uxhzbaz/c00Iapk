@@ -36,6 +36,7 @@ class LivePhotoPlayerActivity : AppCompatActivity() {
     lateinit var networkRepo: NetworkRepo
 
     private var videoView: VideoView? = null
+    private lateinit var progress: ProgressBar
 
     private var scale = 1f
     private var transX = 0f
@@ -103,7 +104,7 @@ class LivePhotoPlayerActivity : AppCompatActivity() {
         Glide.with(this).load(picUrl).into(cover)
         root.addView(videoView)
 
-        val progress = ProgressBar(this).apply {
+        progress = ProgressBar(this).apply {
             layoutParams = FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.WRAP_CONTENT,
                 FrameLayout.LayoutParams.WRAP_CONTENT,
