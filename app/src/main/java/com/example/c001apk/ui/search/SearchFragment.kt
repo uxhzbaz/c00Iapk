@@ -24,7 +24,6 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 
-
 @AndroidEntryPoint
 class SearchFragment : BaseFragment<FragmentSearchBinding>(), IOnItemClickListener {
 
@@ -72,6 +71,11 @@ class SearchFragment : BaseFragment<FragmentSearchBinding>(), IOnItemClickListen
         mLayoutManager = FlexboxLayoutManager(requireContext(), FlexDirection.ROW, FlexWrap.WRAP)
         mAdapter = HistoryAdapter()
         mAdapter?.setOnItemClickListener(this)
+        mAdapter?.onSelectionChanged = { count ->
+            val title = binding.root.findViewById<TextView>(R.id.title)
+            title?.text = if (count > 0) "已选 $count 项，点右上角删除"
+            else getString(R.string.search_history)
+        }
         binding.recyclerView.apply {
             adapter = mAdapter
             layoutManager = mLayoutManager
@@ -80,11 +84,20 @@ class SearchFragment : BaseFragment<FragmentSearchBinding>(), IOnItemClickListen
 
     private fun initClearHistory() {
         binding.clearAll.setOnClickListener {
+            val selected = mAdapter?.selectedItems.orEmpty()
             MaterialAlertDialogBuilder(requireContext()).apply {
-                setTitle(R.string.clearAllTitle)
+                setTitle(
+                    if (selected.isNotEmpty()) "删除选中的 ${selected.size} 条搜索历史？"
+                    else getString(R.string.clearAllTitle)
+                )
                 setNegativeButton(android.R.string.cancel, null)
                 setPositiveButton(android.R.string.ok) { _, _ ->
-                    viewModel.deleteAll()
+                    if (selected.isNotEmpty()) {
+                        viewModel.deleteDataList(selected)
+                        mAdapter?.clearSelection()
+                    } else {
+                        viewModel.deleteAll()
+                    }
                 }
                 show()
             }

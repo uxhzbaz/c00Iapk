@@ -90,6 +90,6 @@ class HistoryDiffCallback : DiffUtil.ItemCallback<FeedEntity>() {
         oldItem: FeedEntity,
         newItem: FeedEntity
     ): Boolean {
-        return oldItem.fid == newItem.fid
+        return oldItem == newItem
     }
 }

@@ -102,4 +102,13 @@ class HistoryFavoriteRepo @Inject constructor(
         feedFavoriteDao.deleteAll()
     }
 
+    suspend fun loadAll(type: String): List<FeedEntity> =
+        if (type == "browse") browseHistoryDao.loadAllList()
+        else feedFavoriteDao.loadAllList()
+
+    suspend fun update(type: String, entity: FeedEntity) {
+        if (type == "browse") browseHistoryDao.update(entity)
+        else feedFavoriteDao.update(entity)
+    }
+
 }

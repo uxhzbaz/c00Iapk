@@ -3,16 +3,19 @@ package com.example.c001apk.logic.dao
 import androidx.lifecycle.LiveData
 import androidx.room.Dao
 import androidx.room.Insert
+import androidx.room.Update
 import androidx.room.Query
 import com.example.c001apk.logic.model.FeedEntity
 import kotlinx.coroutines.flow.Flow
-
 
 @Dao
 interface HistoryFavoriteDao {
 
     @Insert
     suspend fun insert(data: FeedEntity)
+
+    @Update
+    suspend fun update(data: FeedEntity)
 
     @Query("SELECT * FROM FeedEntity ORDER BY id DESC")
     suspend fun loadAllList(): List<FeedEntity>

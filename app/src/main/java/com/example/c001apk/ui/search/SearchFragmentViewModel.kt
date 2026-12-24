@@ -61,6 +61,12 @@ class SearchFragmentViewModel @AssistedInject constructor(
         }
     }
 
+    fun deleteDataList(list: List<String>) {
+        viewModelScope.launch(Dispatchers.IO) {
+            list.forEach { historyRepo.deleteHistory(it) }
+        }
+    }
+
     fun deleteAll() {
         viewModelScope.launch(Dispatchers.IO) {
             historyRepo.deleteAllHistory()

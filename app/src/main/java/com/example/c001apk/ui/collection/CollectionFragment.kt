@@ -29,7 +29,6 @@ class CollectionFragment : BasePagerFragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        initBar()
     }
 
     override fun getFragment(position: Int): Fragment =
@@ -38,7 +37,6 @@ class CollectionFragment : BasePagerFragment() {
             else "/v6/collection/itemList",
             id
         )
-
 
     override fun initTabList() {
         binding.tabLayout.isVisible = false
@@ -50,8 +48,8 @@ class CollectionFragment : BasePagerFragment() {
         binding.collapsingToolbar.isTitleEnabled = false
         binding.toolBar.title = title.ifEmpty { "我的收藏单" }
 
-        // 收藏单根页保留「本地收藏」入口（我的页九宫格首格已让位给「我的装备」）
         if (id.isNullOrEmpty()) {
+            binding.toolBar.menu.clear()
             binding.toolBar.inflateMenu(R.menu.collection_local_menu)
             binding.toolBar.setOnMenuItemClickListener {
                 if (it.itemId == R.id.localFavorite) {
