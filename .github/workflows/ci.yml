@@ -17,7 +17,6 @@ jobs:
   build:
     runs-on: ubuntu-26.04
     env:
-      C001APK_RUST: "1"
 
     steps:
       - name: Checkout
@@ -45,30 +44,6 @@ jobs:
           "$SDKMANAGER" "ndk;26.1.10909125" "platforms;android-34" "build-tools;34.0.0"
           echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/26.1.10909125" >> $GITHUB_ENV
           echo "NDK_HOME=$ANDROID_HOME/ndk/26.1.10909125" >> $GITHUB_ENV
-
-      - name: Set up Rust
-        uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: aarch64-linux-android,armv7-linux-androideabi
-
-      - name: Cache Cargo
-        uses: actions/cache@v5
-        with:
-          path: |
-            ~/.cargo/registry
-            ~/.cargo/git
-            ~/.cargo/bin/cargo-ndk
-            rust-core/target
-          key: cargo-${{ hashFiles('rust-core/Cargo.toml', 'rust-core/src/lib.rs') }}
-          restore-keys: |
-            cargo-
-
-      - name: Install cargo-ndk
-        run: |
-          if ! command -v cargo-ndk >/dev/null 2>&1; then
-            cargo install cargo-ndk --locked
-          fi
-          cargo ndk --version
 
       - name: Write key
         if: github.event_name != 'pull_request'

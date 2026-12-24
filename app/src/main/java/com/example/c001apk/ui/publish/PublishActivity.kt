@@ -108,7 +108,22 @@ class PublishActivity : BaseActivity<ActivityCloudHistoryBinding>() {
                             "image/gif" -> "gif"
                             else -> "jpg"
                         },
-                    resolution = "${result.first?.first ?: 0}x${result.first?.second ?: 0}",
+                    resolution = run {
+                        var width = result.first?.first ?: 0
+                        var height = result.first?.second ?: 0
+                        if (width <= 0 || height <= 0) {
+                            runCatching {
+                                contentResolver.openInputStream(uri)?.use { stream ->
+                                    android.graphics.BitmapFactory.decodeStream(stream)
+                                }?.let { bitmap ->
+                                    width = bitmap.width
+                                    height = bitmap.height
+                                    bitmap.recycle()
+                                }
+                            }
+                        }
+                        "${width.coerceAtLeast(1)}x${height.coerceAtLeast(1)}"
+                    },
                     md5 = result.second?.joinToString("") { "%02x".format(it) } ?: ""
                 )
             )
