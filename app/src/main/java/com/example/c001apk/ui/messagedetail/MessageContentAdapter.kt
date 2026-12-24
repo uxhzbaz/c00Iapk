@@ -16,11 +16,11 @@ import com.example.c001apk.logic.model.MessageResponse
 import com.example.c001apk.ui.chat.ChatActivity
 import com.example.c001apk.ui.feed.FeedActivity
 import com.example.c001apk.util.DateUtils
+import com.example.c001apk.util.ImageUtil
 import com.example.c001apk.util.IntentUtil
 import com.example.c001apk.util.NetWorkUtil.openLink
 import com.example.c001apk.util.PrefManager
 import com.example.c001apk.util.Utils.richToString
-
 
 class MessageContentAdapter(
     private val type: String,
@@ -105,6 +105,21 @@ class MessageContentAdapter(
             binding.setVariable(BR.likeData, Like(data.likenum, data.userAction?.like ?: 0))
 
             binding.executePendingBindings()
+            if (type == "feedLike") {
+                val avatar = listOf(
+                    data.likeAvatar, data.likeUserInfo?.userAvatar,
+                    data.fromUserAvatar, data.messageUserAvatar
+                ).firstOrNull { !it.isNullOrEmpty() }
+                if (!avatar.isNullOrEmpty()) {
+                    binding.avatar.isVisible = true
+                    ImageUtil.showIMG(binding.avatar, avatar)
+                }
+                val name = listOf(
+                    data.likeUsername, data.likeUserInfo?.username,
+                    data.fromusername
+                ).firstOrNull { !it.isNullOrEmpty() }
+                if (!name.isNullOrEmpty()) binding.uname.text = name
+            }
         }
     }
 
@@ -141,7 +156,6 @@ class MessageContentAdapter(
         }
 
     }
-
 
     override fun getItemViewType(position: Int): Int {
         return when (type) {

@@ -150,7 +150,12 @@ class CarouselViewModel @AssistedInject constructor(
                 page++
                 isRefreshing = false
                 loadingState.postValue(LoadingState.LoadingDone)
+                val onlyCards = tmpList?.all { it.entityType == "card" } == true
                 tmpList = null
+                if (onlyCards) {
+                    isLoadMore = true
+                    loadCarouselList()
+                }
                 return@launch
             }
             networkRepo.getDataList(url, title, "", lastItem, page)

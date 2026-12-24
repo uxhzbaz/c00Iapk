@@ -63,7 +63,7 @@ class MarketActivity : BaseActivity<ActivityCloudHistoryBinding>() {
     private val tabs: List<Pair<String, String>>
         get() = when (mode) {
             "digital" -> listOf("brand" to "品牌", "category" to "分类", "selector" to "选机", "compare" to "对比")
-            "goods" -> listOf("home" to "推荐", "lists" to "清单", "ranking" to "好价榜", "mine" to "我的好物")
+            "goods" -> listOf("home" to "推荐", "lists" to "清单", "ranking" to "好价榜", "store" to "商家", "mine" to "我的好物")
             "events" -> listOf("events" to "活动", "live" to "直播")
             "albums" -> listOf("albums" to "专辑", "anylist" to "AnyList")
             else -> listOf("feed" to "闲置", "brands" to "品牌型号", "city" to "同城", "mine" to "我的交易")
@@ -282,6 +282,11 @@ class MarketActivity : BaseActivity<ActivityCloudHistoryBinding>() {
             }
             "goods" -> when (tab) {
                 "lists", "ranking" -> parseRows(api.getGoodsList("", "", currentPage).awaitCall().string())
+                "store" -> parseRows(
+                    api.getDataListRaw(
+                        "#/goods/goodsStoreList", "商家", "", lastItem.ifEmpty { null }, currentPage
+                    ).awaitCall().string()
+                )
                 "mine" -> if (PrefManager.isLogin) {
                     parseRows(
                         api.getDataListRaw(
@@ -670,6 +675,8 @@ class MarketActivity : BaseActivity<ActivityCloudHistoryBinding>() {
             "province" to input("省份"),
             "pic" to input("商品图片 URL，逗号分隔"),
             "category" to input("分类 ID，默认 100").apply { setText("100") },
+            "storeType" to input("商家填 1，个人填 2").apply { setText("2") },
+            "dealType" to input("出售 0，收购 1，换机 2").apply { setText("0") },
             "productId" to input("产品 ID，可空")
         )
         val root = LinearLayout(this).apply {
@@ -699,8 +706,8 @@ class MarketActivity : BaseActivity<ActivityCloudHistoryBinding>() {
                 form["ershou_link"] = fields.getValue("link").text.toString().trim()
                 form["ershou_price"] = fields.getValue("price").text.toString().trim()
                 form["ershouTypeId"] = fields.getValue("category").text.toString().trim()
-                form["store_type"] = "1"
-                form["ershou_deal_type"] = "1"
+                form["store_type"] = fields.getValue("storeType").text.toString().trim().ifEmpty { "2" }
+                form["ershou_deal_type"] = fields.getValue("dealType").text.toString().trim().ifEmpty { "0" }
                 form["face_deal"] = "0"
                 form["agree"] = "0"
                 form["exchange_type"] = "0"
@@ -713,9 +720,14 @@ class MarketActivity : BaseActivity<ActivityCloudHistoryBinding>() {
                             api.secondHandAgreement().awaitCall().string()
                             api.postCreateFeedRaw(form).awaitCall().string()
                         }
-                    }.onSuccess {
-                        makeToast("闲置已发布")
-                        load(true)
+                    }.onSuccess { text ->
+                        val root = runCatching { JSONObject(text) }.getOrNull()
+                        if (root?.optJSONObject("data") != null) {
+                            makeToast("闲置已发布")
+                            load(true)
+                        } else {
+                            makeToast(root?.optString("message")?.ifEmpty { "发布失败" } ?: "发布失败")
+                        }
                     }.onFailure { makeToast(it.message ?: "发布失败") }
                 }
             }

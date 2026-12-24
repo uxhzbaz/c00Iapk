@@ -170,9 +170,13 @@ class CollectionManageActivity : BaseActivity<ActivityCloudHistoryBinding>() {
             runCatching {
                 withContext(Dispatchers.IO) {
                     if (collectionId.isEmpty()) {
-                        parseRows(
+                        val own = parseRows(
+                            api.getCollectionList("", page = currentPage, firstItem = "", lastItem = lastItem).awaitCall().string()
+                        )
+                        val byUid = parseRows(
                             api.getCollectionList(PrefManager.uid, page = currentPage, firstItem = "", lastItem = lastItem).awaitCall().string()
                         )
+                        (own + byUid).distinctBy { it.id }
                     } else {
                         parseRows(
                             api.getCollectionItems(

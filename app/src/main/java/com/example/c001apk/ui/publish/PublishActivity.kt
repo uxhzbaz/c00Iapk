@@ -11,7 +11,9 @@ import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.Spinner
+import android.widget.ImageView
 import android.widget.TextView
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import androidx.lifecycle.lifecycleScope
 import com.example.c001apk.databinding.ActivityCloudHistoryBinding
 import com.example.c001apk.logic.network.ApiService
@@ -255,6 +257,7 @@ class PublishActivity : BaseActivity<ActivityCloudHistoryBinding>() {
                     .toString()
                 form["pic"] = ""
                 form["message_cover"] = picInput.text.toString().substringBefore(",").trim()
+                form["message_brief"] = message.take(120)
             }
             "vote" -> {
                 val lines = optionsInput.text.toString().lines().map { it.trim() }
@@ -269,7 +272,7 @@ class PublishActivity : BaseActivity<ActivityCloudHistoryBinding>() {
                 options.take(10).forEachIndexed { index, option ->
                     form["vote_option[$index]"] = option
                 }
-                form["vote_type"] = "1"
+                form["vote_type"] = "0"
                 form["vote_min_select_num"] = "1"
                 form["vote_max_select_num"] = "1"
                 form["vote_end_time"] = when (durationLine?.removePrefix("#")?.toIntOrNull()) {
@@ -323,7 +326,9 @@ class PublishActivity : BaseActivity<ActivityCloudHistoryBinding>() {
             }.onSuccess { text ->
                 val root = JSONObject(text)
                 val messageText = root.optString("message")
-                if (messageText.isNotEmpty() && root.optJSONObject("data") == null) {
+                if (root.optString("messageStatus") == "err_request_captcha") {
+                    showCaptcha(form)
+                } else if (messageText.isNotEmpty() && root.optJSONObject("data") == null) {
                     makeToast(messageText)
                 } else {
                     clearDraft()
@@ -331,6 +336,71 @@ class PublishActivity : BaseActivity<ActivityCloudHistoryBinding>() {
                     finish()
                 }
             }.onFailure { makeToast(it.message ?: "发布失败") }
+        }
+    }
+
+    private fun showCaptcha(form: HashMap<String, String>) {
+        lifecycleScope.launch {
+            val bitmap = runCatching {
+                withContext(Dispatchers.IO) {
+                    val body = api.getValidateCaptcha(
+                        "/v6/account/captchaImage?${System.currentTimeMillis() / 1000}&w=270&h=113"
+                    ).awaitCall()
+                    android.graphics.BitmapFactory.decodeStream(body.byteStream())
+                }
+            }.getOrNull()
+            val image = ImageView(this@PublishActivity).apply {
+                setImageBitmap(bitmap)
+                layoutParams = LinearLayout.LayoutParams(dp(270), dp(113))
+            }
+            val codeInput = EditText(this@PublishActivity).apply {
+                hint = "图形验证码"
+                setSingleLine()
+            }
+            val root = LinearLayout(this@PublishActivity).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(dp(20), dp(8), dp(20), 0)
+                addView(image)
+                addView(codeInput)
+            }
+            MaterialAlertDialogBuilder(this@PublishActivity)
+                .setTitle("请输入图形验证码")
+                .setView(root)
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton("验证并发布") { _, _ ->
+                    lifecycleScope.launch {
+                        val ok = runCatching {
+                            withContext(Dispatchers.IO) {
+                                val validate = HashMap<String, String?>()
+                                validate["type"] = "err_request_captcha"
+                                validate["code"] = codeInput.text.toString().trim()
+                                validate["mobile"] = ""
+                                validate["idcard"] = ""
+                                validate["name"] = ""
+                                api.postRequestValidate(validate).awaitCall().data.orEmpty()
+                            }
+                        }.getOrDefault("")
+                        if (ok == "验证通过") {
+                            val text = runCatching {
+                                withContext(Dispatchers.IO) {
+                                    if (editId.isEmpty()) api.postCreateFeedRaw(form).awaitCall().string()
+                                    else api.postChangeFeed(form).awaitCall().string()
+                                }
+                            }.getOrDefault("")
+                            val rootJson = runCatching { JSONObject(text) }.getOrNull()
+                            if (rootJson?.optJSONObject("data") != null) {
+                                clearDraft()
+                                makeToast("发布成功")
+                                finish()
+                            } else {
+                                makeToast(rootJson?.optString("message") ?: "发布失败")
+                            }
+                        } else {
+                            makeToast("验证码不正确")
+                        }
+                    }
+                }
+                .show()
         }
     }
 

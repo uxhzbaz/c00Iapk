@@ -330,7 +330,11 @@ class CatalogActivity : BaseActivity<ActivityCloudHistoryBinding>() {
 
     private fun parseRows(text: String): List<Row> {
         val root = JSONObject(text)
-        val data = root.optJSONArray("data") ?: JSONArray()
+        val data = root.optJSONArray("data")
+            ?: root.optJSONObject("data")?.let { obj ->
+                obj.optJSONArray("list") ?: obj.optJSONArray("entities")
+                    ?: JSONArray().put(obj)
+            } ?: JSONArray()
         val out = mutableListOf<Row>()
         fun add(item: JSONObject) {
             val entities = item.optJSONArray("entities")

@@ -1,5 +1,6 @@
 package com.example.c001apk.ui.web
 
+import com.example.c001apk.util.AddCookiesInterceptor
 import com.example.c001apk.util.PrefManager
 import okhttp3.FormBody
 import okhttp3.OkHttpClient
@@ -33,8 +34,10 @@ object LocalWebServer {
 
     private var serverSocket: ServerSocket? = null
     private val client = OkHttpClient.Builder()
-        .connectTimeout(15, TimeUnit.SECONDS)
-        .readTimeout(30, TimeUnit.SECONDS)
+        .addInterceptor(AddCookiesInterceptor)
+        .connectTimeout(10, TimeUnit.SECONDS)
+        .readTimeout(15, TimeUnit.SECONDS)
+        .callTimeout(20, TimeUnit.SECONDS)
         .build()
 
     fun start(lan: Boolean, requestedPort: Int = 8765): Boolean {
@@ -144,15 +147,6 @@ object LocalWebServer {
             }
         }
         val builder = Request.Builder().url(url)
-            .header("User-Agent", PrefManager.USER_AGENT)
-            .header("X-App-Id", "com.coolapk.market")
-            .header("X-Requested-With", "XMLHttpRequest")
-        if (PrefManager.isLogin) {
-            builder.header(
-                "Cookie",
-                "uid=${PrefManager.uid}; username=${PrefManager.username}; token=${PrefManager.token}"
-            )
-        }
         if (method == "POST") {
             val form = FormBody.Builder()
             parseQuery(bodyText).forEach { (key, value) -> form.add(key, value) }
@@ -207,8 +201,20 @@ object LocalWebServer {
             const out=document.getElementById('out');
             async function api(path,params={},method='GET',form=null){
               const q=new URLSearchParams({token,path,...params});
-              const r=await fetch('/api/proxy?'+q,{method,body:form?new URLSearchParams(form):null});
-              return await r.json();
+              const ctrl=new AbortController();
+              const timer=setTimeout(()=>ctrl.abort(),20000);
+              try{
+                const r=await fetch('/api/proxy?'+q,{method,signal:ctrl.signal,body:form?new URLSearchParams(form):null});
+                const text=await r.text();
+                try{return JSON.parse(text)}catch(e){return {error:'接口返回异常: '+text.slice(0,200)}}
+              }catch(e){
+                return {error:'请求失败: '+e.message};
+              }finally{clearTimeout(timer)}
+            }
+            function showError(d){
+              if(d&&d.error){out.innerHTML='<div class="card">加载失败<br><span class="sub">'+esc(d.error)+'</span></div>';return true}
+              if(d&&d.message&&!d.data){out.innerHTML='<div class="card">'+esc(d.message)+'</div>';return true}
+              return false;
             }
             function esc(s){return String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
             function rows(data){
@@ -233,7 +239,8 @@ object LocalWebServer {
             }
             async function loadPage(url,title){
               out.innerHTML='<div class="card">加载中</div>';
-              render(rows(await api('/v6/page/dataList',{url,title,page:1})));
+              const d=await api('/v6/page/dataList',{url,title,page:1});
+              if(!showError(d))render(rows(d));
             }
             async function likeFeed(id){await api('/v6/feed/like',{id},'POST');alert('已点赞')}
             async function replies(id){

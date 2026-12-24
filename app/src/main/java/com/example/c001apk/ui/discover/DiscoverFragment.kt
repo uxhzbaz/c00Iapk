@@ -88,7 +88,9 @@ class DiscoverFragment : Fragment() {
         root.addView(grid(
             listOf(
                 Entry("评测专区", "数码测评与体验") { openPage("#/board/数码测评", "评测专区") },
-                Entry("点评广场", "产品与应用点评") { openPage("V16_RATINGSHOP", "点评广场") }
+                Entry("点评广场", "产品与应用点评") { openPage("V16_RATINGSHOP", "点评广场") },
+                Entry("看看号", "订阅与发现看看号") { openPage("/user/dyhSubscribe", "看看号") },
+                Entry("商家", "好物商家与店铺") { openMarket("goods") }
             )
         ))
         root.addView(sectionTitle("应用与游戏"))
