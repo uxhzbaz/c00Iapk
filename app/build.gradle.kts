@@ -131,30 +131,6 @@ android {
 //            abiFilters.add("x86")
         }
     }
-    splits {
-        abi {
-            isEnable = true
-            reset()
-            include("arm64-v8a", "armeabi-v7a")
-            isUniversalApk = false
-        }
-        density {
-            isEnable = true
-            reset()
-            include("xxhdpi", "xxxhdpi", "xhdpi", "hdpi")
-        }
-    }
-    bundle {
-        language {
-            enableSplit = true
-        }
-        density {
-            enableSplit = true
-        }
-        abi {
-            enableSplit = true
-        }
-    }
     packaging {
         resources {
             excludes += listOf(
@@ -168,7 +144,7 @@ android {
             )
         }
         jniLibs {
-            useLegacyPackaging = false
+            useLegacyPackaging = true
         }
     }
     ksp {

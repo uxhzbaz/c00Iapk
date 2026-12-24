@@ -90,3 +90,74 @@ pub extern "C" fn Java_com_example_c001apk_util_RustCore_nativeMd5(
         }
     }
 }
+
+
+fn with_input<F: FnOnce(&str) -> String>(env: JNIEnv, input: JString, f: F) -> JString {
+    if env.is_null() || input.is_null() { return std::ptr::null_mut(); }
+    unsafe {
+        let table = *env as *const usize;
+        let get_chars: extern "C" fn(JNIEnv, JString, *mut u8) -> *const c_char =
+            std::mem::transmute(*table.add(169));
+        let release_chars: extern "C" fn(JNIEnv, JString, *const c_char) =
+            std::mem::transmute(*table.add(170));
+        let new_string: extern "C" fn(JNIEnv, *const c_char) -> JString =
+            std::mem::transmute(*table.add(167));
+        let chars = get_chars(env, input, std::ptr::null_mut());
+        if chars.is_null() { return std::ptr::null_mut(); }
+        let text = CStr::from_ptr(chars).to_string_lossy().into_owned();
+        release_chars(env, input, chars);
+        match CString::new(f(&text)) {
+            Ok(value) => new_string(env, value.as_ptr()),
+            Err(_) => std::ptr::null_mut(),
+        }
+    }
+}
+
+#[no_mangle]
+pub extern "C" fn Java_com_example_c001apk_util_RustCore_nativeStripHtml(
+    env: JNIEnv,
+    _class: *mut c_void,
+    input: JString,
+) -> JString {
+    with_input(env, input, |text| {
+        let mut out = String::with_capacity(text.len());
+        let mut in_tag = false;
+        for ch in text.chars() {
+            match ch {
+                '<' => in_tag = true,
+                '>' => in_tag = false,
+                _ if !in_tag => out.push(ch),
+                _ => {}
+            }
+        }
+        out.replace("&amp;", "&")
+            .replace("&lt;", "<")
+            .replace("&gt;", ">")
+            .replace("&quot;", "\"")
+            .replace("&#39;", "'")
+            .replace("&nbsp;", " ")
+            .split_whitespace()
+            .collect::<Vec<_>>()
+            .join(" ")
+    })
+}
+
+#[no_mangle]
+pub extern "C" fn Java_com_example_c001apk_util_RustCore_nativeUrlEncode(
+    env: JNIEnv,
+    _class: *mut c_void,
+    input: JString,
+) -> JString {
+    with_input(env, input, |text| {
+        let mut out = String::with_capacity(text.len() * 3);
+        for byte in text.bytes() {
+            match byte {
+                b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => {
+                    out.push(byte as char)
+                }
+                _ => out.push_str(&format!("%{:02X}", byte)),
+            }
+        }
+        out
+    })
+}
