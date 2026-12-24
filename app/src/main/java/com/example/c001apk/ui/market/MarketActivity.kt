@@ -295,7 +295,7 @@ class MarketActivity : BaseActivity<ActivityCloudHistoryBinding>() {
                 "lists", "ranking" -> parseRows(api.getGoodsList("", "", currentPage).awaitCall().string())
                 "store" -> parseRows(
                     api.getDataListRaw(
-                        "#/goods/goodsStoreList", "商家", "", lastItem.ifEmpty { null }, currentPage
+                        "/goods/goodsStoreList", "商家", "", lastItem.ifEmpty { null }, currentPage
                     ).awaitCall().string()
                 )
                 "mine" -> if (PrefManager.isLogin) {

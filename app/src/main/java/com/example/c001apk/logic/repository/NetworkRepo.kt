@@ -198,7 +198,7 @@ class NetworkRepo @Inject constructor(
     suspend fun getDataListRaw(
         url: String, title: String, subTitle: String?, lastItem: String?, page: Int
     ) = fire {
-        Result.success(apiService.getDataListRaw(url, title, subTitle, lastItem, page).await().string())
+        Result.success(apiService.getDataListRaw(url, "", null, null, page).await().string())
     }
 
     suspend fun getProductDetailRaw(id: String) = fire {
@@ -212,7 +212,7 @@ class NetworkRepo @Inject constructor(
     suspend fun getDataList(
         url: String, title: String, subTitle: String?, lastItem: String?, page: Int
     ) = fire {
-        Result.success(apiService.getDataList(url, title, subTitle, lastItem, page).await())
+        Result.success(apiService.getDataList(url, "", null, null, page).await())
     }
 
     suspend fun getDyhDetail(dyhId: String, type: String, page: Int, lastItem: String?) =

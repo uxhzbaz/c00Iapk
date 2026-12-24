@@ -48,14 +48,73 @@ object AppDataManager {
                 val prefsFile = File(context.applicationInfo.dataDir, "shared_prefs/settings.xml")
                 addPrefsFile(zip, prefsFile)
 
-                val dbDir = context.getDatabasePath(DB_NAMES.first()).parentFile
                 DB_NAMES.forEach { name ->
                     checkpoint(context, name)
-                    addFile(zip, File(dbDir, name), "databases/$name")
+                    addDatabaseDump(zip, context, name)
+                }
+                val prefsDir = File(context.applicationInfo.dataDir, "shared_prefs")
+                prefsDir.listFiles { file ->
+                    file.extension == "xml" && file.name != "settings.xml"
+                }?.forEach { file ->
+                    addFile(zip, file, "shared_prefs/${file.name}")
                 }
             }
         } ?: return false
     }.isSuccess
+
+    private fun addDatabaseDump(zip: ZipOutputStream, context: Context, name: String) {
+        val file = context.getDatabasePath(name)
+        if (!file.exists()) return
+        val dump = StringBuilder()
+        runCatching {
+            SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.OPEN_READONLY)
+                .use { db ->
+                    db.rawQuery(
+                        "SELECT type,name,sql FROM sqlite_master " +
+                            "WHERE sql IS NOT NULL AND name NOT LIKE 'sqlite_%'",
+                        null
+                    ).use { cursor ->
+                        while (cursor.moveToNext()) {
+                            dump.append(cursor.getString(2)).append(";\n")
+                        }
+                    }
+                    db.rawQuery(
+                        "SELECT name FROM sqlite_master WHERE type='table' " +
+                            "AND name NOT LIKE 'sqlite_%' AND name != 'android_metadata'",
+                        null
+                    ).use { tables ->
+                        while (tables.moveToNext()) {
+                            val table = tables.getString(0)
+                            db.rawQuery("SELECT * FROM \"$table\"", null).use { rows ->
+                                while (rows.moveToNext()) {
+                                    val values = (0 until rows.columnCount).joinToString(",") { index ->
+                                        when (rows.getType(index)) {
+                                            android.database.Cursor.FIELD_TYPE_NULL -> "NULL"
+                                            android.database.Cursor.FIELD_TYPE_INTEGER ->
+                                                rows.getLong(index).toString()
+                                            android.database.Cursor.FIELD_TYPE_FLOAT ->
+                                                rows.getDouble(index).toString()
+                                            android.database.Cursor.FIELD_TYPE_BLOB ->
+                                                "X'" + rows.getBlob(index).joinToString("") {
+                                                    "%02x".format(it)
+                                                } + "'"
+                                            else -> "'" + rows.getString(index)
+                                                .replace("'", "''") + "'"
+                                        }
+                                    }
+                                    dump.append("INSERT INTO \"")
+                                        .append(table).append("\" VALUES(")
+                                        .append(values).append(");\n")
+                                }
+                            }
+                        }
+                    }
+                }
+        }
+        zip.putNextEntry(ZipEntry("databases/$name.sql"))
+        zip.write(dump.toString().toByteArray(Charsets.UTF_8))
+        zip.closeEntry()
+    }
 
     private fun checkpoint(context: Context, name: String) = runCatching {
         SQLiteDatabase.openDatabase(
@@ -70,7 +129,7 @@ object AppDataManager {
     private fun addPrefsFile(zip: ZipOutputStream, file: File) {
         if (!file.exists()) return
         val volatileKeys = listOf(
-            "lastCheck", "badge", "notificationCount", "cache", "temp", "draft_"
+            "lastCheck", "badge", "notificationCount"
         )
         var text = file.readText()
         volatileKeys.forEach { key ->
@@ -123,9 +182,27 @@ object AppDataManager {
 
                         else -> null
                     }
-                    target?.let {
-                        it.parentFile?.mkdirs()
-                        it.outputStream().use { out -> zip.copyTo(out) }
+                    if (entry.name.startsWith("databases/") &&
+                        entry.name.endsWith(".sql")
+                    ) {
+                        val dbName = entry.name.removePrefix("databases/")
+                            .removeSuffix(".sql")
+                        val sql = zip.readBytes().toString(Charsets.UTF_8)
+                        val dbFile = context.getDatabasePath(dbName)
+                        dbFile.parentFile?.mkdirs()
+                        listOf("", "-wal", "-shm", "-journal").forEach { suffix ->
+                            File(dbFile.path + suffix).delete()
+                        }
+                        SQLiteDatabase.openOrCreateDatabase(dbFile, null).use { db ->
+                            sql.split(";\n").map { it.trim() }
+                                .filter { it.isNotEmpty() }
+                                .forEach { statement -> db.execSQL(statement) }
+                        }
+                    } else {
+                        target?.let {
+                            it.parentFile?.mkdirs()
+                            it.outputStream().use { out -> zip.copyTo(out) }
+                        }
                     }
                     zip.closeEntry()
                     entry = zip.nextEntry
