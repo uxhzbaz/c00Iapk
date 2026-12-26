@@ -2,7 +2,7 @@
 
 fake coolapk
 
-Token/LoginUtil from: [CoolbbsYou](https://github.com/WaitFme/CoolbbsYou)
+Token/LoginUtil from: [CoolbbsYou](https://github.com/WaitFme/CoolbbsYou) [coolapk-desktop](https://github.com/coolapk-desktop/coolapk-desktop)
 
 ## 声明
 
@@ -12,7 +12,7 @@ Token/LoginUtil from: [CoolbbsYou](https://github.com/WaitFme/CoolbbsYou)
 ## 已实现
 
 - [x] 首页
-    - [x] 自定义Tab(关注、应用、头条、热榜、话题、数码、酷图)
+    - [x] 自定义Tab(关注、应用、头条、热榜、话题、数码、酷图、发现)
     - [x] 关注：支持选择关注分组
     - [x] 应用：支持更新应用
     - [x] 头条：展示banner、iconLinkGridCard、广场和动态
@@ -29,6 +29,9 @@ Token/LoginUtil from: [CoolbbsYou](https://github.com/WaitFme/CoolbbsYou)
     - [x] 评论排序
     - [x] 快捷查看评论
     - [x] 发布文本动态
+    - [x] 发布图文
+    - [x] 发布酷图
+    - [x] 编辑
 
 - [x] 投票
     - [x] 展示选项和观点
@@ -75,6 +78,7 @@ Token/LoginUtil from: [CoolbbsYou](https://github.com/WaitFme/CoolbbsYou)
     - [x] 动态
     - [x] 关注(用户、话题、数码、应用)
     - [x] 粉丝
+    - [x] 云收藏
     - [x] 本地收藏
     - [x] 浏览历史
     - [x] 我的常去
@@ -88,7 +92,7 @@ Token/LoginUtil from: [CoolbbsYou](https://github.com/WaitFme/CoolbbsYou)
     - [x] 消息通知
 
 - [x] 设置
-    - [x] 随机/自定义机型参数
+    - [x] 实际机型参数
     - [x] 自定义主题
     - [x] 用户/话题黑名单
     - [x] 外部浏览器打开链接
