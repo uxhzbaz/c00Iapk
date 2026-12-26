@@ -23,7 +23,7 @@
     <item
         android:id="@+id/editFeed"
         android:showAsAction="never"
-        android:title="编辑帖子"
+        android:title="编辑"
         android:visible="false" />
 
     <item

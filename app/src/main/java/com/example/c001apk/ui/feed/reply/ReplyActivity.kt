@@ -89,7 +89,7 @@ class ReplyActivity : BaseActivity<ActivityReplyBinding>(),
     private val emojiList = ArrayList<List<Pair<String, Int>>>()
     private val coolBList = ArrayList<List<Pair<String, Int>>>()
     private val list = listOf(recentList, emojiList, coolBList)
-    private lateinit var pickMultipleMedia: ActivityResultLauncher<String>
+    private lateinit var pickMultipleMedia: ActivityResultLauncher<Array<String>>
     private var uriList: MutableList<Uri> = ArrayList()
     private var imageList = ArrayList<OSSUploadPrepareModel>()
     private var typeList = ArrayList<String>()
@@ -151,7 +151,7 @@ class ReplyActivity : BaseActivity<ActivityReplyBinding>(),
 
     private fun initPhotoPick() {
         pickMultipleMedia =
-            registerForActivityResult(ActivityResultContracts.GetMultipleContents()) { uris ->
+            registerForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
                 if (uris.isNotEmpty()) {
                     runCatching {
                         uris.forEach { uri ->
@@ -740,7 +740,7 @@ class ReplyActivity : BaseActivity<ActivityReplyBinding>(),
             this, R.anim.anim_bottom_sheet_slide_up, R.anim.anim_bottom_sheet_slide_down
         )
         try {
-            pickMultipleMedia.launch("image/*", options)
+            pickMultipleMedia.launch(arrayOf("image/*"), options)
         } catch (e: ActivityNotFoundException) {
             makeToast("Activity Not Found")
             e.printStackTrace()

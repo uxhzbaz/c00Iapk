@@ -64,7 +64,7 @@ class ChatActivity : BaseActivity<ActivityChatBinding>() {
     private var pendingUri: Uri? = null
     private var pendingType: String = ""
     private var pendingMd5: ByteArray? = null
-    private lateinit var pickMedia: androidx.activity.result.ActivityResultLauncher<String>
+    private lateinit var pickMedia: androidx.activity.result.ActivityResultLauncher<Array<String>>
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -237,7 +237,7 @@ class ChatActivity : BaseActivity<ActivityChatBinding>() {
     }
 
     private fun initPhotoPicker() {
-        pickMedia = registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        pickMedia = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
             uri ?: return@registerForActivityResult
             val result = getImageDimensionsAndMD5(contentResolver, uri)
             val type = result.first?.third ?: ""
@@ -263,7 +263,7 @@ class ChatActivity : BaseActivity<ActivityChatBinding>() {
 
         binding.imageButton.setOnClickListener {
             hideEmojiPanel()
-            pickMedia.launch("image/*")
+            pickMedia.launch(arrayOf("image/*"))
         }
     }
 

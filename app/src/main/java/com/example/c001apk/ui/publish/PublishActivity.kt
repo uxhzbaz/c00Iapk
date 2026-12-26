@@ -38,6 +38,8 @@ import android.content.Intent
 import android.widget.GridLayout
 import com.example.c001apk.ui.feed.reply.attopic.AtTopicActivity
 import com.example.c001apk.util.EmojiUtils
+import com.example.c001apk.util.ImageUtil
+import com.example.c001apk.util.SpannableStringBuilderUtil
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -64,6 +66,8 @@ class PublishActivity : BaseActivity<ActivityCloudHistoryBinding>() {
     private lateinit var targetInput: EditText
     private lateinit var optionsInput: EditText
     private lateinit var statusText: TextView
+    private lateinit var infoText: TextView
+    private lateinit var imageRow: LinearLayout
     private lateinit var onlyMeCheck: CheckBox
     private val pickedUris = mutableListOf<android.net.Uri>()
     private val pickedTypes = mutableListOf<String>()
@@ -77,7 +81,7 @@ class PublishActivity : BaseActivity<ActivityCloudHistoryBinding>() {
         }
     }
     private val pickImages = registerForActivityResult(
-        ActivityResultContracts.GetMultipleContents()
+        ActivityResultContracts.OpenMultipleDocuments()
     ) { uris -> onImagesPicked(uris) }
 
     private fun onImagesPicked(uris: List<android.net.Uri>) {
@@ -141,6 +145,7 @@ class PublishActivity : BaseActivity<ActivityCloudHistoryBinding>() {
         }
         if (pickedUris.isNotEmpty()) {
             statusText.text = "已选择 ${pickedUris.size} 张图片，发布时自动上传"
+            refreshEditor()
             picInput.visibility = android.view.View.GONE
         }
     }
@@ -148,7 +153,7 @@ class PublishActivity : BaseActivity<ActivityCloudHistoryBinding>() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        binding.toolBar.title = if (editId.isEmpty()) "发布" else "编辑动态"
+        binding.toolBar.title = if (editId.isEmpty()) "发布" else "编辑"
         setSupportActionBar(binding.toolBar)
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
         binding.swipeRefresh.isEnabled = false
@@ -190,7 +195,20 @@ class PublishActivity : BaseActivity<ActivityCloudHistoryBinding>() {
         typeSpinner.visibility = android.view.View.GONE
         root.addView(typeSpinner)
         root.addView(titleInput)
+        infoText = TextView(this).apply {
+            alpha = 0.65f
+            textSize = 13f
+            setPadding(0, dp(4), 0, dp(4))
+        }
+        root.addView(infoText)
         root.addView(messageInput)
+        imageRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(0, dp(8), 0, dp(8))
+        }
+        root.addView(android.widget.HorizontalScrollView(this).apply {
+            addView(imageRow)
+        })
         root.addView(picInput)
         root.addView(targetInput)
         root.addView(optionsInput)
@@ -216,7 +234,7 @@ class PublishActivity : BaseActivity<ActivityCloudHistoryBinding>() {
         listOf(
             com.example.c001apk.R.drawable.ic_emoji to { showEmojiPanel() },
             com.example.c001apk.R.drawable.ic_image to {
-                pickImages.launch("image/*")
+                pickImages.launch(arrayOf("image/*"))
             },
             com.example.c001apk.R.drawable.ic_at to {
                 atTopicLauncher.launch(
@@ -260,7 +278,7 @@ class PublishActivity : BaseActivity<ActivityCloudHistoryBinding>() {
                 if (type in listOf("answer", "forward")) android.view.View.VISIBLE else android.view.View.GONE
             optionsInput.visibility =
                 if (type == "vote") android.view.View.VISIBLE else android.view.View.GONE
-            binding.toolBar.title = when (type) {
+            binding.toolBar.title = if (editId.isNotEmpty()) "编辑" else when (type) {
                 "article" -> "发布图文"
                 "vote" -> "发布投票"
                 "question" -> "发布提问"
@@ -321,9 +339,13 @@ class PublishActivity : BaseActivity<ActivityCloudHistoryBinding>() {
             it.addTextChangedListener(object : TextWatcher {
                 override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
                 override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
-                override fun afterTextChanged(s: Editable?) = saveDraft()
+                override fun afterTextChanged(s: Editable?) {
+                    saveDraft()
+                    refreshEditor()
+                }
             })
         }
+        refreshEditor()
         if (editId.isNotEmpty()) loadOriginal()
     }
 
@@ -404,6 +426,8 @@ class PublishActivity : BaseActivity<ActivityCloudHistoryBinding>() {
     private fun insertAtCursor(text: String) {
         val start = messageInput.selectionStart.coerceAtLeast(0)
         messageInput.text.insert(start, text)
+        messageInput.setSelection(start + text.length)
+        renderEmojiInEditor()
         messageInput.requestFocus()
     }
 
@@ -449,6 +473,99 @@ class PublishActivity : BaseActivity<ActivityCloudHistoryBinding>() {
         statusText.text = "草稿已清除"
     }
 
+    private fun refreshEditor() {
+        if (!::imageRow.isInitialized) return
+        val picUrls = picInput.text.toString().split(",")
+            .map { it.trim() }.filter { it.isNotEmpty() }
+        val info = mutableListOf<String>()
+        if (editId.isNotEmpty()) {
+            val dateline = original.optLong("dateline")
+            if (dateline > 0) {
+                info.add(
+                    java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.CHINA)
+                        .format(java.util.Date(dateline * 1000))
+                )
+            }
+            original.optString("feedType").ifEmpty { original.optString("type") }
+                .takeIf { it.isNotEmpty() }?.let { info.add(it) }
+            if (original.optString("status") == "-1") info.add("仅自己可见")
+        }
+        info.add("图片 ${picUrls.size + pickedUris.size} 张")
+        infoText.text = info.joinToString(" · ")
+        imageRow.removeAllViews()
+        picUrls.forEachIndexed { index, url ->
+            val cell = android.widget.FrameLayout(this)
+            cell.addView(ImageView(this).apply {
+                layoutParams = android.widget.FrameLayout.LayoutParams(dp(96), dp(96))
+                scaleType = ImageView.ScaleType.CENTER_CROP
+                ImageUtil.showIMG(this, url)
+            })
+            cell.addView(TextView(this).apply {
+                text = "×"
+                textSize = 18f
+                gravity = Gravity.CENTER
+                setPadding(dp(6), 0, dp(6), 0)
+                layoutParams = android.widget.FrameLayout.LayoutParams(
+                    android.view.ViewGroup.LayoutParams.WRAP_CONTENT,
+                    android.view.ViewGroup.LayoutParams.WRAP_CONTENT,
+                    Gravity.TOP or Gravity.END
+                )
+                setOnClickListener {
+                    val urls = picInput.text.toString().split(",")
+                        .map { it.trim() }.filter { it.isNotEmpty() }.toMutableList()
+                    if (index in urls.indices) urls.removeAt(index)
+                    picInput.setText(urls.joinToString(","))
+                }
+            })
+            cell.layoutParams = LinearLayout.LayoutParams(dp(96), dp(96)).apply {
+                setMargins(0, 0, dp(8), 0)
+            }
+            imageRow.addView(cell)
+        }
+        pickedUris.forEachIndexed { index, uri ->
+            val cell = android.widget.FrameLayout(this)
+            cell.addView(ImageView(this).apply {
+                layoutParams = android.widget.FrameLayout.LayoutParams(dp(96), dp(96))
+                scaleType = ImageView.ScaleType.CENTER_CROP
+                setImageURI(uri)
+            })
+            cell.addView(TextView(this).apply {
+                text = "×"
+                textSize = 18f
+                gravity = Gravity.CENTER
+                setPadding(dp(6), 0, dp(6), 0)
+                layoutParams = android.widget.FrameLayout.LayoutParams(
+                    android.view.ViewGroup.LayoutParams.WRAP_CONTENT,
+                    android.view.ViewGroup.LayoutParams.WRAP_CONTENT,
+                    Gravity.TOP or Gravity.END
+                )
+                setOnClickListener {
+                    if (index in pickedUris.indices) {
+                        pickedUris.removeAt(index)
+                        if (index in pickedTypes.indices) pickedTypes.removeAt(index)
+                        if (index in pickedMd5.indices) pickedMd5.removeAt(index)
+                        if (index in pickedModels.indices) pickedModels.removeAt(index)
+                    }
+                    refreshEditor()
+                }
+            })
+            cell.layoutParams = LinearLayout.LayoutParams(dp(96), dp(96)).apply {
+                setMargins(0, 0, dp(8), 0)
+            }
+            imageRow.addView(cell)
+        }
+    }
+
+    private fun renderEmojiInEditor() {
+        val text = messageInput.text.toString()
+        if (!text.contains("[")) return
+        val selection = messageInput.selectionStart.coerceIn(0, text.length)
+        messageInput.setText(
+            SpannableStringBuilderUtil.setText(this, text, dp(16).toFloat(), null)
+        )
+        messageInput.setSelection(selection.coerceAtMost(messageInput.text.length))
+    }
+
     private fun loadOriginal() {
         lifecycleScope.launch {
             runCatching {
@@ -469,6 +586,8 @@ class PublishActivity : BaseActivity<ActivityCloudHistoryBinding>() {
                     )
                 }
                 if (picInput.text.isEmpty()) picInput.setText(data.optString("pic"))
+                renderEmojiInEditor()
+                refreshEditor()
             }.onFailure { makeToast(it.message ?: "读取原动态失败") }
         }
     }
