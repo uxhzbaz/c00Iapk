@@ -522,22 +522,71 @@ class SettingsPreferenceFragment : PreferenceFragmentCompat() {
                     Toast.makeText(ctx, "未找到可设置的应用", Toast.LENGTH_SHORT).show()
                     return@withContext
                 }
-                val labels = apps.map { it.second }.toTypedArray()
-                val whitelist = PrefManager.uploadAppWhitelist
-                val checked = BooleanArray(apps.size) { apps[it].first in whitelist }
+                val selected = PrefManager.uploadAppWhitelist.toMutableSet()
+                var shown = apps
+                val listView = ListView(ctx).apply {
+                    choiceMode = ListView.CHOICE_MODE_MULTIPLE
+                }
+                fun refresh() {
+                    listView.adapter = ArrayAdapter(
+                        ctx, android.R.layout.simple_list_item_multiple_choice,
+                        shown.map { it.second }
+                    )
+                    shown.forEachIndexed { i, app ->
+                        listView.setItemChecked(i, app.first in selected)
+                    }
+                }
+                listView.setOnItemClickListener { _, _, position, _ ->
+                    val pkg = shown[position].first
+                    if (listView.isItemChecked(position)) selected.add(pkg)
+                    else selected.remove(pkg)
+                }
+                val search = EditText(ctx).apply {
+                    hint = "搜索应用名或包名"
+                    setSingleLine(true)
+                }
+                search.addTextChangedListener(object : android.text.TextWatcher {
+                    override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+                    override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {
+                        val q = s?.toString()?.trim()?.lowercase().orEmpty()
+                        shown = if (q.isEmpty()) apps else apps.filter {
+                            it.second.lowercase().contains(q) || it.first.lowercase().contains(q)
+                        }
+                        refresh()
+                    }
+                    override fun afterTextChanged(s: android.text.Editable?) {}
+                })
+                val row = android.widget.LinearLayout(ctx).apply {
+                    orientation = android.widget.LinearLayout.HORIZONTAL
+                    addView(android.widget.Button(ctx).apply {
+                        text = "全选"
+                        setOnClickListener {
+                            shown.forEach { selected.add(it.first) }
+                            refresh()
+                        }
+                    })
+                    addView(android.widget.Button(ctx).apply {
+                        text = "全不选"
+                        setOnClickListener {
+                            shown.forEach { selected.remove(it.first) }
+                            refresh()
+                        }
+                    })
+                }
+                val container = android.widget.LinearLayout(ctx).apply {
+                    orientation = android.widget.LinearLayout.VERTICAL
+                    setPadding(48, 16, 48, 0)
+                    addView(search)
+                    addView(row)
+                    addView(listView)
+                }
+                refresh()
                 MaterialAlertDialogBuilder(ctx)
                     .setTitle(R.string.upload_app_list)
-                    .setMultiChoiceItems(labels, checked) { _, which, isChecked ->
-                        checked[which] = isChecked
-                    }
+                    .setView(container)
                     .setNegativeButton(android.R.string.cancel, null)
-                    .setNeutralButton("全不选") { _, _ ->
-                        PrefManager.uploadAppWhitelist = emptySet()
-                        updateUploadAppListSummary(pref)
-                    }
                     .setPositiveButton(android.R.string.ok) { _, _ ->
-                        PrefManager.uploadAppWhitelist =
-                            apps.filterIndexed { i, _ -> checked[i] }.map { it.first }.toSet()
+                        PrefManager.uploadAppWhitelist = selected
                         updateUploadAppListSummary(pref)
                     }
                     .show()

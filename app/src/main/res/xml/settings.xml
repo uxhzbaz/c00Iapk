@@ -120,6 +120,10 @@
         android:key="webdavRestore"
         android:title="@string/webdav_restore" />
     <Preference
+        android:icon="@drawable/ic_clean"
+        android:key="clearCache"
+        android:title="@string/clear_cache" />
+    <Preference
         android:icon="@mipmap/ic_launcher"
         android:key="about"
         android:title="@string/about" />
@@ -154,10 +158,6 @@
         android:key="paramDump"
         android:summary="开启后进入参数页会生成 param_dump.txt 诊断文件"
         android:title="参数页诊断 Dump" />
-    <Preference
-        android:icon="@drawable/ic_clean"
-        android:key="clearCache"
-        android:title="@string/clear_cache" />
 </PreferenceCategory>
 
 </PreferenceScreen>

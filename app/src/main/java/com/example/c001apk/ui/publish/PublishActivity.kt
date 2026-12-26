@@ -585,7 +585,14 @@ class PublishActivity : BaseActivity<ActivityCloudHistoryBinding>() {
                         data.optString("message_title").ifEmpty { data.optString("messageTitle") }
                     )
                 }
-                if (picInput.text.isEmpty()) picInput.setText(data.optString("pic"))
+                if (picInput.text.isEmpty()) {
+                    val arr = data.optJSONArray("picArr") ?: data.optJSONArray("pics")
+                    val pics = if (arr != null && arr.length() > 0) {
+                        (0 until arr.length()).map { arr.optString(it) }
+                            .filter { it.isNotEmpty() }.joinToString(",")
+                    } else data.optString("pic")
+                    picInput.setText(pics)
+                }
                 renderEmojiInEditor()
                 refreshEditor()
             }.onFailure { makeToast(it.message ?: "读取原动态失败") }
