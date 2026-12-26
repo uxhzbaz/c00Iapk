@@ -54,6 +54,14 @@ class TopicActivity : BaseViewActivity<TopicViewModel>() {
     }
 
     override fun fetchData() {
+        if (viewModel.type != "topic" && viewModel.type != "product") {
+            viewModel.type = when {
+                viewModel.url.contains("/product/") -> "product"
+                viewModel.url.contains("/t/") -> "topic"
+                viewModel.id.isNotEmpty() -> "product"
+                else -> "topic"
+            }
+        }
         if (viewModel.type == "topic") {
             viewModel.url = viewModel.url.substringAfter("/t/", viewModel.url)
                 .substringBefore("?").substringBefore("#")

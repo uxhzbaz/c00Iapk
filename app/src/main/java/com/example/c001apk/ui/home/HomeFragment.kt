@@ -60,7 +60,7 @@ class HomeFragment : BaseFragment<FragmentHomeBinding>(), IOnTabClickContainer {
                 if (enableList.isEmpty()) {
                     viewModel.updateTab(viewModel.defaultList)
                 } else {
-                    initView(if ("发现" in enableList) enableList else enableList + "发现")
+                    initView(enableList)
                 }
             }
 

@@ -116,8 +116,14 @@ interface ItemListener {
             openLink(view.context, url, title)
             return
         }
+        val realType = when {
+            type == "topic" || type == "product" -> type
+            url?.contains("/product/") == true -> "product"
+            url?.contains("/t/") == true -> "topic"
+            else -> type
+        }
         IntentUtil.startActivity<TopicActivity>(view.context) {
-            putExtra("type", type)
+            putExtra("type", realType)
             putExtra("title", title)
             putExtra("url", url)
             putExtra("id", id)
