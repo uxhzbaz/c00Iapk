@@ -52,12 +52,11 @@ class HistoryAdapter :
             true
         }
         viewHolder.delete.setOnClickListener {
-            if (selectionMode) {
-                toggle(viewHolder.keyWord.text.toString())
-            } else {
-                iOnItemClickListener.onItemDeleteClick(viewHolder.keyWord.text.toString())
-                viewHolder.delete.isVisible = false
-            }
+            val data = viewHolder.keyWord.text.toString()
+            selected.remove(data)
+            onSelectionChanged?.invoke(selected.size)
+            iOnItemClickListener.onItemDeleteClick(data)
+            notifyDataSetChanged()
         }
         viewHolder.keyWord.setOnClickListener {
             if (selectionMode) toggle(viewHolder.keyWord.text.toString())

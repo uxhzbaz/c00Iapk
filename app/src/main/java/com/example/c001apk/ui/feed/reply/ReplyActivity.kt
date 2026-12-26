@@ -66,25 +66,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.util.UUID
 
-
-/*
-* Copyright (C) 2018 AlexMofer
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-*      http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/ /**
- * 输入面板
- */
-
 @AndroidEntryPoint
 class ReplyActivity : BaseActivity<ActivityReplyBinding>(),
     View.OnClickListener, OnTouchListener, SmoothInputLayout.OnVisibilityChangeListener,
@@ -108,7 +89,7 @@ class ReplyActivity : BaseActivity<ActivityReplyBinding>(),
     private val emojiList = ArrayList<List<Pair<String, Int>>>()
     private val coolBList = ArrayList<List<Pair<String, Int>>>()
     private val list = listOf(recentList, emojiList, coolBList)
-    private lateinit var pickMultipleMedia: ActivityResultLauncher<PickVisualMediaRequest>
+    private lateinit var pickMultipleMedia: ActivityResultLauncher<String>
     private var uriList: MutableList<Uri> = ArrayList()
     private var imageList = ArrayList<OSSUploadPrepareModel>()
     private var typeList = ArrayList<String>()
@@ -170,7 +151,7 @@ class ReplyActivity : BaseActivity<ActivityReplyBinding>(),
 
     private fun initPhotoPick() {
         pickMultipleMedia =
-            registerForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(9)) { uris ->
+            registerForActivityResult(ActivityResultContracts.GetMultipleContents()) { uris ->
                 if (uris.isNotEmpty()) {
                     runCatching {
                         uris.forEach { uri ->
@@ -245,7 +226,7 @@ class ReplyActivity : BaseActivity<ActivityReplyBinding>(),
         binding.atBtn.setOnClickListener(this)
         binding.tagBtn.setOnClickListener(this)
         binding.appBtn.setOnClickListener(this)
-        binding.urlBtn.isVisible = false //type == "createFeed"
+        binding.urlBtn.isVisible = false
         if (type == "createFeed") {
             binding.urlBtn.setOnClickListener(this)
             binding.extraUrlLayout.setOnClickListener(this)
@@ -759,10 +740,7 @@ class ReplyActivity : BaseActivity<ActivityReplyBinding>(),
             this, R.anim.anim_bottom_sheet_slide_up, R.anim.anim_bottom_sheet_slide_down
         )
         try {
-            pickMultipleMedia.launch(
-                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
-                options
-            )
+            pickMultipleMedia.launch("image/*", options)
         } catch (e: ActivityNotFoundException) {
             makeToast("Activity Not Found")
             e.printStackTrace()
@@ -779,7 +757,7 @@ class ReplyActivity : BaseActivity<ActivityReplyBinding>(),
         return false
     }
 
-    override fun onVisibilityChange(visibility: Int) { // 0->visible, 8->gone
+    override fun onVisibilityChange(visibility: Int) {
         binding.emojiBtn?.isSelected = visibility == VISIBLE
         binding.emojiBtn?.setImageResource(
             if (visibility == VISIBLE) R.drawable.ic_keyboard

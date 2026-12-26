@@ -76,11 +76,8 @@ class PublishActivity : BaseActivity<ActivityCloudHistoryBinding>() {
             result.data?.getStringExtra("data")?.let { insertAtCursor(it) }
         }
     }
-    private val pickImagesFallback = registerForActivityResult(
-        ActivityResultContracts.GetMultipleContents()
-    ) { uris -> onImagesPicked(uris) }
     private val pickImages = registerForActivityResult(
-        ActivityResultContracts.PickMultipleVisualMedia(9)
+        ActivityResultContracts.GetMultipleContents()
     ) { uris -> onImagesPicked(uris) }
 
     private fun onImagesPicked(uris: List<android.net.Uri>) {
@@ -219,9 +216,7 @@ class PublishActivity : BaseActivity<ActivityCloudHistoryBinding>() {
         listOf(
             com.example.c001apk.R.drawable.ic_emoji to { showEmojiPanel() },
             com.example.c001apk.R.drawable.ic_image to {
-                pickImages.launch(
-                    PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-                )
+                pickImages.launch("image/*")
             },
             com.example.c001apk.R.drawable.ic_at to {
                 atTopicLauncher.launch(

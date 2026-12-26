@@ -30,6 +30,7 @@ class HistoryAdapter(
                     menuInflater.inflate(R.menu.feed_reply_menu, menu).apply {
                         menu.findItem(R.id.copy)?.isVisible = false
                         menu.findItem(R.id.show)?.isVisible = false
+                        menu.findItem(R.id.replyDetail)?.isVisible = false
                         menu.findItem(R.id.report)?.isVisible = PrefManager.isLogin
                     }
                     setOnMenuItemClickListener(

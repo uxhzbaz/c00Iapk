@@ -11,12 +11,6 @@
             android:icon="@drawable/ic_dev_mode"
             android:key="params"
             android:title="@string/params" />
-        <rikka.material.preference.MaterialSwitchPreference
-            android:defaultValue="false"
-            android:icon="@drawable/ic_dev_mode"
-            android:key="paramDump"
-            android:summary="开启后进入参数页会生成 param_dump.txt 诊断文件"
-            android:title="参数页诊断 Dump" />
     </PreferenceCategory>
 
     <PreferenceCategory android:title="@string/settings_theme">
@@ -104,41 +98,7 @@
             android:title="@string/upload_app_list" />
     </PreferenceCategory>
 
-    <PreferenceCategory
-        android:title="@string/others"
-        app:initialExpandedChildrenCount="0">
-    <Preference
-        android:key="developerWorks"
-        android:title="开发者作品"
-        android:summary="按开发者查找应用" />
-    <Preference
-        android:key="accountCenter"
-        android:title="账号中心"
-        android:summary="Cookie 导入与官方授权" />
-    <Preference
-        android:key="notificationCenter"
-        android:title="通知中心"
-        android:summary="通知与系统通知" />
-    <Preference
-        android:key="downloadManage"
-        android:title="下载管理"
-        android:summary="系统下载队列" />
-    <Preference
-        android:key="startupShortcuts"
-        android:title="启动与快捷键"
-        android:summary="启动页、侧边栏与快捷键" />
-    <Preference
-        android:key="diagnostics"
-        android:title="诊断日志"
-        android:summary="查看、导出与清理缓存" />
-    <Preference
-        android:icon="@mipmap/ic_launcher"
-        android:key="about"
-        android:title="@string/about" />
-    <Preference
-        android:icon="@drawable/ic_clean"
-        android:key="clearCache"
-        android:title="@string/clear_cache" />
+    <PreferenceCategory android:title="备份与关于">
     <Preference
         android:icon="@drawable/outline_file_download_24"
         android:key="backupData"
@@ -159,6 +119,45 @@
         android:icon="@drawable/outline_file_download_24"
         android:key="webdavRestore"
         android:title="@string/webdav_restore" />
+    <Preference
+        android:icon="@mipmap/ic_launcher"
+        android:key="about"
+        android:title="@string/about" />
+    </PreferenceCategory>
+
+    <PreferenceCategory
+        android:title="@string/others"
+        app:initialExpandedChildrenCount="0">
+    <Preference
+        android:key="developerWorks"
+        android:title="开发者作品"
+        android:summary="按开发者查找应用" />
+    <Preference
+        android:key="accountCenter"
+        android:title="账号中心"
+        android:summary="Cookie 导入登录" />
+    <Preference
+        android:key="downloadManage"
+        android:title="下载管理"
+        android:summary="系统下载队列" />
+    <Preference
+        android:key="startupShortcuts"
+        android:title="启动与快捷键"
+        android:summary="启动页、侧边栏与快捷键" />
+    <Preference
+        android:key="diagnostics"
+        android:title="诊断日志"
+        android:summary="查看、导出与清理缓存" />
+    <rikka.material.preference.MaterialSwitchPreference
+        android:defaultValue="false"
+        android:icon="@drawable/ic_dev_mode"
+        android:key="paramDump"
+        android:summary="开启后进入参数页会生成 param_dump.txt 诊断文件"
+        android:title="参数页诊断 Dump" />
+    <Preference
+        android:icon="@drawable/ic_clean"
+        android:key="clearCache"
+        android:title="@string/clear_cache" />
 </PreferenceCategory>
 
 </PreferenceScreen>

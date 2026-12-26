@@ -235,7 +235,6 @@ class SettingsPreferenceFragment : PreferenceFragmentCompat() {
         }
         listOf(
             "accountCenter" to "account",
-            "notificationCenter" to "notifications",
             "downloadManage" to "downloads",
             "startupShortcuts" to "settings",
             "diagnostics" to "diagnostics"

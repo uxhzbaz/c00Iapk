@@ -54,6 +54,7 @@ class AppAdapter(
                         menu.findItem(R.id.copy)?.isVisible = false
                         menu.findItem(R.id.delete)?.isVisible = PrefManager.uid == uid
                         menu.findItem(R.id.show)?.isVisible = false
+                        menu.findItem(R.id.replyDetail)?.isVisible = false
                         menu.findItem(R.id.report)?.isVisible = PrefManager.isLogin
                     }
                     setOnMenuItemClickListener(
@@ -126,7 +127,6 @@ class AppAdapter(
             }
         }
     }
-
 
     class IconLinkGridCardViewHolder(
         val binding: ItemHomeIconLinkGridCardBinding,
@@ -349,6 +349,7 @@ class AppAdapter(
                         menu.findItem(R.id.copy)?.isVisible = false
                         menu.findItem(R.id.delete)?.isVisible = PrefManager.uid == uid
                         menu.findItem(R.id.show)?.isVisible = false
+                        menu.findItem(R.id.replyDetail)?.isVisible = false
                         menu.findItem(R.id.report)?.isVisible = PrefManager.isLogin
                     }
                     setOnMenuItemClickListener(
@@ -473,7 +474,6 @@ class AppAdapter(
         }
     }
 
-    // 用户主页「点评」tab 的 nodeRating 实体
     class NodeRatingViewHolder(
         val binding: ItemUserNodeRatingBinding,
         val listener: ItemListener
@@ -728,7 +728,7 @@ class AppAdapter(
             }
 
             "feed" -> when (currentList[position].feedType) {
-                "vote" -> 2//9
+                "vote" -> 2
                 else -> 2
             }
 
@@ -748,7 +748,6 @@ class AppAdapter(
 
             "recentHistory" -> 12
 
-            // 用户主页「点评」tab 的评分实体
             "nodeRating" -> 21
 
             else -> 7

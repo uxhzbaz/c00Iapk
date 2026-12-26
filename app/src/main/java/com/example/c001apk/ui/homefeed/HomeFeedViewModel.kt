@@ -93,14 +93,7 @@ class HomeFeedViewModel @AssistedInject constructor(
                                     firstItem = null
                                     lastItem = null
                                     firstLaunch = 1
-                                    /*val index = if (PrefManager.isIconMiniCard) 4
-                                    else 3
-                                    if (listSize >= index) {
-                                        if (currentList[index - 1].entityTemplate != "refreshCard") {
-                                            currentList.add(index - 1, feed.data.last())
-                                            dataList.postValue(currentList)
-                                        }
-                                    }*/
+
                                     page++
                                     if (listSize <= 0)
                                         loadingState.postValue(LoadingState.LoadingDone)
@@ -142,9 +135,7 @@ class HomeFeedViewModel @AssistedInject constructor(
                                                     return@forEach
                                                 else {
                                                     it.entities = it.entities?.filter { item ->
-                                                        (item.entityType in listOf(
-                                                            "topic", "product"
-                                                        ))
+                                                        item.title.isNotEmpty()
                                                                 && !blackListRepo.checkTopic(item.title)
                                                     }?.toMutableList()
                                                     if (!it.entities.isNullOrEmpty())
@@ -176,7 +167,7 @@ class HomeFeedViewModel @AssistedInject constructor(
                                                             it.relationRows?.getOrNull(0)?.title
                                                 )
                                             ) {
-                                                // hot reply
+
                                                 if (!it.replyRows.isNullOrEmpty()) {
                                                     if (!blackListRepo.checkUid(
                                                             it.replyRows?.getOrNull(0)?.uid.toString()
@@ -229,7 +220,6 @@ class HomeFeedViewModel @AssistedInject constructor(
                 }
         }
     }
-
 
     var dataListUrl: String? = null
     var dataListTitle: String? = null
@@ -285,9 +275,7 @@ class HomeFeedViewModel @AssistedInject constructor(
                                                     return@forEach
                                                 else {
                                                     it.entities = it.entities?.filter { item ->
-                                                        (item.entityType in listOf(
-                                                            "topic", "product"
-                                                        ))
+                                                        item.title.isNotEmpty()
                                                                 && !blackListRepo.checkTopic(item.title)
                                                     }?.toMutableList()
                                                     if (!it.entities.isNullOrEmpty())

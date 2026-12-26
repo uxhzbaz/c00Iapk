@@ -51,7 +51,6 @@ class AccountCenterActivity : BaseActivity<ActivityCloudHistoryBinding>() {
     private var tab = "account"
     private val tabs = listOf(
         "account" to "账号",
-        "notifications" to "通知",
         "downloads" to "下载",
         "settings" to "设置",
         "diagnostics" to "诊断"
@@ -128,7 +127,6 @@ class AccountCenterActivity : BaseActivity<ActivityCloudHistoryBinding>() {
         binding.swipeRefresh.isRefreshing = true
         when (tab) {
             "account" -> showAccount()
-            "notifications" -> loadNotifications()
             "downloads" -> showDownloads()
             "settings" -> showSettings()
             else -> showDiagnostics()
@@ -154,15 +152,10 @@ class AccountCenterActivity : BaseActivity<ActivityCloudHistoryBinding>() {
                 Row(
                     "current",
                     if (PrefManager.isLogin) decodeName(PrefManager.username) else "未登录",
-                    if (PrefManager.isLogin) "UID ${PrefManager.uid}" else "使用 Cookie 或官方授权登录"
+                    if (PrefManager.isLogin) "UID ${PrefManager.uid}" else "使用 Cookie 导入登录"
                 ) {},
                 Row("cookie", "Cookie 导入登录", "粘贴包含 uid、username、token 的 Cookie") {
                     importCookie()
-                },
-                Row("official", "官方授权登录", "打开酷安官方登录页") {
-                    IntentUtil.startActivity<WebViewActivity>(this) {
-                        putExtra("url", "https://account.coolapk.com/auth/login?type=mobile")
-                    }
                 },
                 Row("profile", "资料与账号绑定", "读取并更新账号系统配置") { accountConfig() },
                 Row("privacy", "隐私与通知设置", "读取 system_config 并逐项切换") { accountConfig() }
@@ -265,99 +258,6 @@ class AccountCenterActivity : BaseActivity<ActivityCloudHistoryBinding>() {
         }
     }
 
-    private fun loadNotifications() {
-        if (!PrefManager.isLogin) {
-            setRows(listOf(Row("", "未登录", "登录后读取通知") {}))
-            return
-        }
-        lifecycleScope.launch {
-            val result = runCatching {
-                withContext(Dispatchers.IO) {
-                    parseNotifications(api.getNotificationList(1).awaitCall().string())
-                }
-            }
-            val list = result.getOrDefault(emptyList())
-            setRows(
-                listOf(
-                    Row("read", "全部标为已读", "清除通知计数") { clearNotifications() },
-                    Row("delete", "删除全部通知", "notificationV18/deleteAll") { deleteNotifications() },
-                    Row("system", "发送系统通知测试", "验证通知渠道") {
-                        postSystemNotification("酷安通知", "系统通知渠道可用")
-                    }
-                ) + list
-            )
-            if (list.isNotEmpty()) {
-                postSystemNotification("酷安新通知", list.first().title)
-            }
-        }
-    }
-
-    private fun parseNotifications(text: String): List<Row> {
-        val root = JSONObject(text)
-        val data = root.optJSONArray("data") ?: JSONArray()
-        val out = mutableListOf<Row>()
-        fun add(item: JSONObject) {
-            val entities = item.optJSONArray("entities")
-            if (entities != null && item.optString("message").isEmpty()) {
-                for (i in 0 until entities.length()) entities.optJSONObject(i)?.let(::add)
-                return
-            }
-            val title = listOf("message", "title", "username")
-                .firstNotNullOfOrNull {
-                    item.optString(it).takeIf { value -> value.isNotEmpty() }
-                }.orEmpty()
-            if (title.isEmpty()) return
-            val id = item.optString("id").ifEmpty { item.optString("entityId") }
-            out.add(Row(id, title, item.optString("type")) {
-                lifecycleScope.launch {
-                    runCatching {
-                        withContext(Dispatchers.IO) {
-                            api.readNotification(id, item.optString("type")).awaitCall().string()
-                        }
-                    }.onSuccess { makeToast("已标为已读") }
-                }
-            })
-        }
-        for (i in 0 until data.length()) data.optJSONObject(i)?.let(::add)
-        return out
-    }
-
-    private fun clearNotifications() {
-        lifecycleScope.launch {
-            runCatching {
-                withContext(Dispatchers.IO) { api.clearNotificationCount().awaitCall().string() }
-            }.onSuccess { makeToast("通知计数已清除") }
-                .onFailure { makeToast(it.message ?: "操作失败") }
-        }
-    }
-
-    private fun deleteNotifications() {
-        lifecycleScope.launch {
-            runCatching {
-                withContext(Dispatchers.IO) { api.deleteAllNotifications().awaitCall().string() }
-            }.onSuccess {
-                makeToast("通知已删除")
-                refresh()
-            }.onFailure { makeToast(it.message ?: "删除失败") }
-        }
-    }
-
-    private fun postSystemNotification(title: String, text: String) {
-        val manager = getSystemService(NotificationManager::class.java)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            manager.createNotificationChannel(
-                NotificationChannel("coolapk", "酷安通知", NotificationManager.IMPORTANCE_DEFAULT)
-            )
-        }
-        val notification = NotificationCompat.Builder(this, "coolapk")
-            .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle(title)
-            .setContentText(text)
-            .setAutoCancel(true)
-            .build()
-        manager.notify((System.currentTimeMillis() % Int.MAX_VALUE).toInt(), notification)
-    }
-
     private fun showDownloads() {
         val manager = getSystemService(DownloadManager::class.java)
         val rows = mutableListOf(
@@ -446,10 +346,6 @@ class AccountCenterActivity : BaseActivity<ActivityCloudHistoryBinding>() {
                     "快捷键",
                     "Ctrl+1 首页 · Ctrl+2 消息 · Ctrl+3 设置 · Ctrl+N 发布"
                 ) {},
-                Row("notification", "系统通知", "通知中心读取到新通知时发送系统通知") {
-                    tab = "notifications"
-                    refresh()
-                }
             )
         )
     }

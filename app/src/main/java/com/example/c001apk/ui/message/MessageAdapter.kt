@@ -15,7 +15,6 @@ import com.example.c001apk.logic.model.MessageResponse
 import com.example.c001apk.ui.messagedetail.MessageDiffCallback
 import com.example.c001apk.util.dp
 
-
 class MessageAdapter(
     private val listener: ItemListener
 ) : ListAdapter<MessageResponse.Data, MessageAdapter.MessViewHolder>(MessageDiffCallback()) {
@@ -41,6 +40,7 @@ class MessageAdapter(
                 PopupMenu(it.context, it).apply {
                     menuInflater.inflate(R.menu.feed_reply_menu, menu).apply {
                         menu.findItem(R.id.show)?.isVisible = false
+                        menu.findItem(R.id.replyDetail)?.isVisible = false
                         menu.findItem(R.id.copy)?.isVisible = false
                         menu.findItem(R.id.delete)?.isVisible = false
                     }
@@ -87,6 +87,5 @@ class MessageAdapter(
     override fun onBindViewHolder(holder: MessViewHolder, position: Int) {
         holder.bind(currentList[position])
     }
-
 
 }
