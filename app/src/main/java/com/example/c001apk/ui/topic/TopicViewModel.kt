@@ -68,6 +68,8 @@ class TopicViewModel @AssistedInject constructor(
                             getTopicList(data.data.tabList, data.data.selectedTab.toString())
                             checkFollow()
                             activityState.postValue(LoadingState.LoadingDone)
+                        } else {
+                            activityState.postValue(LoadingState.LoadingError(Constants.LOADING_EMPTY))
                         }
                     } else {
                         activityState.postValue(LoadingState.LoadingFailed(Constants.LOADING_FAILED))
@@ -76,7 +78,6 @@ class TopicViewModel @AssistedInject constructor(
                 }
         }
     }
-
 
     fun fetchProductLayout() {
         viewModelScope.launch(Dispatchers.IO) {
@@ -93,6 +94,8 @@ class TopicViewModel @AssistedInject constructor(
                             getTopicList(data.data.tabList, data.data.selectedTab.toString())
                             checkFollow()
                             activityState.postValue(LoadingState.LoadingDone)
+                        } else {
+                            activityState.postValue(LoadingState.LoadingError(Constants.LOADING_EMPTY))
                         }
                     } else {
                         activityState.postValue(LoadingState.LoadingFailed(Constants.LOADING_FAILED))
@@ -119,7 +122,6 @@ class TopicViewModel @AssistedInject constructor(
         }
     }
 
-    // follow app/topic
     fun onGetFollow(followUrl: String, tag: String?, id: String?) {
         viewModelScope.launch(Dispatchers.IO) {
             networkRepo.getFollow(followUrl, tag, id)
@@ -140,7 +142,6 @@ class TopicViewModel @AssistedInject constructor(
         }
     }
 
-    // follow product
     fun onPostFollow() {
         viewModelScope.launch(Dispatchers.IO) {
             postFollowData?.let {

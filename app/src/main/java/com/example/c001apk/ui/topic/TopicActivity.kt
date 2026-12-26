@@ -55,9 +55,13 @@ class TopicActivity : BaseViewActivity<TopicViewModel>() {
 
     override fun fetchData() {
         if (viewModel.type == "topic") {
-            viewModel.url = viewModel.url.replace("/t/", "")
+            viewModel.url = viewModel.url.substringAfter("/t/", viewModel.url)
+                .substringBefore("?").substringBefore("#")
             viewModel.fetchTopicLayout()
         } else if (viewModel.type == "product") {
+            val pid = viewModel.url.substringAfter("/product/", "")
+                .substringBefore("?").substringBefore("#").substringBefore("/")
+            if (pid.isNotEmpty()) viewModel.id = pid
             viewModel.fetchProductLayout()
         }
     }
