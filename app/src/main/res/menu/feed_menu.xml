@@ -21,6 +21,12 @@
         android:title="@string/favorite" />
 
     <item
+        android:id="@+id/editFeed"
+        android:showAsAction="never"
+        android:title="编辑帖子"
+        android:visible="false" />
+
+    <item
         android:id="@+id/share"
         android:showAsAction="never"
         android:title="@string/share" />
@@ -39,7 +45,7 @@
         android:id="@+id/block"
         android:showAsAction="never"
         android:title="@string/block" />
-    
+
     <item
     android:id="@+id/more"
     android:showAsAction="never"

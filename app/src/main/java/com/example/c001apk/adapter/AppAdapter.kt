@@ -55,6 +55,8 @@ class AppAdapter(
                         menu.findItem(R.id.delete)?.isVisible = PrefManager.uid == uid
                         menu.findItem(R.id.show)?.isVisible = false
                         menu.findItem(R.id.replyDetail)?.isVisible = false
+                        menu.findItem(R.id.editFeed)?.isVisible =
+                            PrefManager.uid == uid && entityType == "feed"
                         menu.findItem(R.id.report)?.isVisible = PrefManager.isLogin
                     }
                     setOnMenuItemClickListener(

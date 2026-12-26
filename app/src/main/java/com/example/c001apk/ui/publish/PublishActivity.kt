@@ -353,7 +353,10 @@ class PublishActivity : BaseActivity<ActivityCloudHistoryBinding>() {
                     iOnSuccess = { index ->
                         if (index == pickedUris.lastIndex) {
                             runOnUiThread {
-                                picInput.setText(urls)
+                                val existing = picInput.text.toString().trim()
+                                picInput.setText(
+                                    if (existing.isEmpty()) urls else "$existing,$urls"
+                                )
                                 pickedUris.clear()
                                 submit()
                             }
@@ -500,7 +503,7 @@ class PublishActivity : BaseActivity<ActivityCloudHistoryBinding>() {
     }
 
     private fun submit() {
-        if (pickedUris.isNotEmpty() && picInput.text.isBlank()) {
+        if (pickedUris.isNotEmpty()) {
             uploadPickedThenSubmit()
             return
         }

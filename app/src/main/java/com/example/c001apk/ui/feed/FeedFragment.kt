@@ -43,6 +43,7 @@ import com.example.c001apk.ui.feed.reply.reply2reply.ReplyRefreshListener
 import com.example.c001apk.ui.others.CopyActivity
 import com.example.c001apk.ui.others.WebViewActivity
 import com.example.c001apk.util.ClipboardUtil
+import com.example.c001apk.ui.publish.PublishActivity
 import com.example.c001apk.util.IntentUtil
 import com.example.c001apk.util.PrefManager
 import com.example.c001apk.util.dp
@@ -58,7 +59,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 import com.example.c001apk.ui.carousel.CarouselActivity
-
 
 @AndroidEntryPoint
 class FeedFragment : BaseFragment<FragmentFeedBinding>() {
@@ -362,6 +362,16 @@ class FeedFragment : BaseFragment<FragmentFeedBinding>() {
             menu.findItem(R.id.showReply).isVisible = isPortrait
             menu.findItem(R.id.report).isVisible = PrefManager.isLogin
             menu.findItem(R.id.showQuestion).isVisible = viewModel.feedType == "answer"
+            lifecycleScope.launch(Dispatchers.Main) {
+                repeat(20) {
+                    if (viewModel.feedUid != null) {
+                        menu.findItem(R.id.editFeed)?.isVisible =
+                            PrefManager.uid == viewModel.feedUid
+                        return@launch
+                    }
+                    kotlinx.coroutines.delay(500)
+                }
+            }
 
             val favorite = menu.findItem(R.id.favorite)
             lifecycleScope.launch(Dispatchers.Main) {
@@ -377,6 +387,12 @@ class FeedFragment : BaseFragment<FragmentFeedBinding>() {
                     MaterialAlertDialogBuilder(requireContext()).setTitle("修改历史")
                     .setMessage(s).setPositiveButton(android.R.string.ok, null).show()
 }
+                    R.id.editFeed -> {
+                        IntentUtil.startActivity<PublishActivity>(requireContext()) {
+                            putExtra("editId", viewModel.id)
+                        }
+                    }
+
                     R.id.showQuestion -> {
                         viewModel.feedDataList?.getOrNull(0)?.fid?.let {
                             IntentUtil.startActivity<FeedActivity>(requireContext()) {
@@ -557,7 +573,7 @@ class FeedFragment : BaseFragment<FragmentFeedBinding>() {
         }
         feedFixAdapter.setListType(viewModel.listType)
     }
-    
+
     private fun openList(url: String, title: String) =
     IntentUtil.startActivity<CarouselActivity>(requireContext()) {
         putExtra("url", url); putExtra("title", title)

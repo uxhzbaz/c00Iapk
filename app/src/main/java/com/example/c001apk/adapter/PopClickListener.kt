@@ -5,6 +5,7 @@ import android.view.MenuItem
 import androidx.appcompat.widget.PopupMenu
 import com.example.c001apk.R
 import com.example.c001apk.ui.others.WebViewActivity
+import com.example.c001apk.ui.publish.PublishActivity
 import com.example.c001apk.util.IntentUtil
 
 class PopClickListener(
@@ -38,6 +39,12 @@ class PopClickListener(
 
             R.id.delete -> {
                 listener.onDeleteClicked(entityType, id, position)
+            }
+
+            R.id.editFeed -> {
+                IntentUtil.startActivity<PublishActivity>(context) {
+                    putExtra("editId", id)
+                }
             }
 
             R.id.show -> {
